@@ -45,6 +45,52 @@ const industrySchema = new mongoose.Schema(
       default: [],
     },
 
+    details: {
+      type: [
+        {
+          product: {
+            name: {
+              type: String,
+              trim: true,
+              required: true,
+            },
+
+            use: {
+              type: [String],
+              default: [],
+            },
+
+            path: {
+              type: String,
+              trim: true,
+              default: "",
+            },
+          },
+        },
+      ],
+      default: [],
+    },
+
+    // Manually configured materials for each industry
+    materials: {
+      type: [
+        {
+          name: {
+            type: String,
+            trim: true,
+            required: true,
+          },
+
+          path: {
+            type: String,
+            trim: true,
+            default: "",
+          },
+        },
+      ],
+      default: [],
+    },
+
     standards: {
       type: [String],
       default: [],
