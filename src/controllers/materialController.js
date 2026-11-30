@@ -39,7 +39,10 @@ const formatMaterial = (material, products) => {
       ? material.desc.join(" ")
       : material.desc || "",
 
-    grades: relatedProducts.map((product) => product.name),
+    grades: relatedProducts.map((product) => ({
+  name: product.name,
+  path: product.path || "",
+})),
     industries,
     keyProps: material.keyProperties || [],
     maxTemp: material.maxTemp,
@@ -83,7 +86,7 @@ export const getAllMaterials = async (req, res) => {
       materials: { $in: materialIds },
       isVisible: { $ne: false },
     })
-      .select("name materials industries -_id")
+      .select("name path materials industries -_id")
       .populate({
         path: "industries",
         select: "name slug",
@@ -121,7 +124,7 @@ export const getMaterialBySlug = async (req, res) => {
       materials: material._id,
       isVisible: { $ne: false },
     })
-      .select("name materials industries -_id")
+      .select("name path materials industries -_id")
       .populate({
         path: "industries",
         select: "name slug",

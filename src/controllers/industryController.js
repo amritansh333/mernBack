@@ -5,7 +5,7 @@ const formatIndustry = (industry) => {
     product: {
       name: item.product?.name || "",
       use: item.product?.use || [],
-      href: item.product?.path || "",
+      path: item.product?.path || "",
     },
   }));
 
