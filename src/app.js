@@ -26,6 +26,7 @@ import industryRoutes from "./routes/industryRoutes.js";
 import materialRoutes from "./routes/materialRoutes.js";
 import blogRoutes from "./modules/blog/routes.js";
 import newsEventsRoutes from "./modules/newsEvents/routes.js";
+import manufacturingCapabilityRoutes from "./routes/manufacturingCapabilityRoutes.js";
 
 import enquiryRoutes from "./routes/enquiryRoutes.js";
 import drawingRequestRoutes from "./modules/drawing-requests/routes.js";
@@ -98,6 +99,7 @@ app.use(
   "/uploads/events",
   express.static(path.join(__dirname, "../public/uploads/events")),
 );
+app.use("/uploads", express.static(path.join(__dirname, "../public/uploads")));
 
 app.use(
   "/uploads/drawings",
@@ -131,6 +133,7 @@ app.use("/api/machine-components", machineComponentRoutes);
 app.use("/api/industries", industryRoutes);
 app.use("/api/materials", materialRoutes);
 app.use("/api/blog", blogRoutes);
+app.use("/api/manufacturing-capabilities", manufacturingCapabilityRoutes);
 
 // News & Events public endpoints
 // Mount the same module under /api/news and /api/events and set a default type via small middleware
