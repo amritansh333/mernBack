@@ -35,10 +35,12 @@ const validateRequiredEnv = (required) => {
 
 const nodeEnv = getEnv("NODE_ENV", "development");
 const isProduction = nodeEnv === "production";
+
 const required = [
   "MONGO_URI",
   ...(isProduction ? ["BROCHURE_JWT_SECRET"] : []),
 ];
+
 const corsOrigins = toList(
   getEnv("CORS_ORIGINS") || getEnv("FRONTEND_URL") || getEnv("CLIENT_URL"),
 );
@@ -54,29 +56,93 @@ validateRequiredEnv(required);
 const env = Object.freeze({
   nodeEnv,
   isProduction,
+
   port: toNumber(getEnv("PORT"), 5000),
+
   mongoUri: getEnv("MONGO_URI"),
+
   baseUrl: getEnv("BASE_URL"),
+
   corsOrigins,
+
   bodyLimit: getEnv("BODY_LIMIT", "1mb"),
-  rateLimitWindowMs: toNumber(getEnv("RATE_LIMIT_WINDOW_MS"), 15 * 60 * 1000),
+
+  rateLimitWindowMs: toNumber(
+    getEnv("RATE_LIMIT_WINDOW_MS"),
+    15 * 60 * 1000,
+  ),
+
   rateLimitMax: toNumber(getEnv("RATE_LIMIT_MAX"), 300),
+
+  /* =========================
+     BROCHURE AUTHENTICATION
+  ========================= */
+
   brochureJwtSecret: getEnv("BROCHURE_JWT_SECRET"),
+
   brochureSessionCookieName: getEnv(
     "BROCHURE_SESSION_COOKIE_NAME",
     "brochure_session",
   ),
+
   brochureSessionMaxAgeMs: toNumber(
     getEnv("BROCHURE_SESSION_MAX_AGE_MS"),
     24 * 60 * 60 * 1000,
   ),
-  brochureOtpExpiryMinutes: toNumber(getEnv("BROCHURE_OTP_EXPIRY_MINUTES"), 5),
-  brochureOtpMaxAttempts: toNumber(getEnv("BROCHURE_OTP_MAX_ATTEMPTS"), 5),
+
+  brochureOtpExpiryMinutes: toNumber(
+    getEnv("BROCHURE_OTP_EXPIRY_MINUTES"),
+    5,
+  ),
+
+  brochureOtpMaxAttempts: toNumber(
+    getEnv("BROCHURE_OTP_MAX_ATTEMPTS"),
+    5,
+  ),
+
+  /* =========================
+     BULK9 OTP CONFIGURATION
+  ========================= */
+
+  bulk9ApiKey: getEnv("BULK9_API_KEY"),
+
+  bulk9OtpId: getEnv("BULK9_OTP_ID"),
+
+  bulk9OtpExpiryMinutes: toNumber(
+    getEnv("BULK9_OTP_EXPIRY_MINUTES"),
+    30,
+  ),
+
+  bulk9OtpLength: toNumber(
+    getEnv("BULK9_OTP_LENGTH"),
+    6,
+  ),
+
+  /* =========================
+     SERVER CONFIGURATION
+  ========================= */
+
   trustProxy: toNumber(getEnv("TRUST_PROXY"), 1),
-  logLevel: getEnv("LOG_LEVEL", isProduction ? "info" : "debug"),
-  logRequests: toBoolean(getEnv("LOG_REQUESTS"), true),
-  otpLogging: toBoolean(getEnv("OTP_LOGGING"), !isProduction),
-  logToDb: toBoolean(getEnv("LOG_TO_DB"), false),
+
+  logLevel: getEnv(
+    "LOG_LEVEL",
+    isProduction ? "info" : "debug",
+  ),
+
+  logRequests: toBoolean(
+    getEnv("LOG_REQUESTS"),
+    true,
+  ),
+
+  otpLogging: toBoolean(
+    getEnv("OTP_LOGGING"),
+    !isProduction,
+  ),
+
+  logToDb: toBoolean(
+    getEnv("LOG_TO_DB"),
+    false,
+  ),
 });
 
 export default env;

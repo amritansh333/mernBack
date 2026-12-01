@@ -8,74 +8,22 @@ const otpSessionSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-
-    otpHash: {
-      type: String,
-      required: true,
-    },
-
-    expiresAt: {
-      type: Date,
-      required: true,
-    },
-
-    attempts: {
-      type: Number,
-      required: true,
-      default: 0,
-      min: 0,
-    },
-
-    verified: {
-      type: Boolean,
-      required: true,
-      default: false,
-    },
-
-    verifiedAt: {
-      type: Date,
-      default: null,
-    },
-
-    sessionId: {
-      type: String,
-      default: undefined,
-      trim: true,
-    },
-
-    sessionExpiresAt: {
-      type: Date,
-      default: null,
-    },
-
-    lastVerificationIp: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
-    lastVerificationUserAgent: {
-      type: String,
-      default: "",
-      trim: true,
-    },
-
-    cleanupAt: {
-      type: Date,
-      required: true,
-    },
-
-    resendCount: {
-      type: Number,
-      required: true,
-      default: 0,
-      min: 0,
-    },
-
-    resendWindowStartedAt: {
-      type: Date,
-      default: null,
-    },
+    // Bulk9 manages the OTP itself. This field remains optional for compatibility
+    // with any older locally-managed OTP records.
+    otpHash: { type: String, default: undefined },
+    otpProvider: { type: String, enum: ["local", "bulk9"], default: "bulk9" },
+    bulk9RequestId: { type: String, default: "", trim: true },
+    expiresAt: { type: Date, required: true },
+    attempts: { type: Number, required: true, default: 0, min: 0 },
+    verified: { type: Boolean, required: true, default: false },
+    verifiedAt: { type: Date, default: null },
+    sessionId: { type: String, default: undefined, trim: true },
+    sessionExpiresAt: { type: Date, default: null },
+    lastVerificationIp: { type: String, default: "", trim: true },
+    lastVerificationUserAgent: { type: String, default: "", trim: true },
+    cleanupAt: { type: Date, required: true },
+    resendCount: { type: Number, required: true, default: 0, min: 0 },
+    resendWindowStartedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
