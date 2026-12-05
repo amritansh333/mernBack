@@ -19,11 +19,90 @@ export const countMaterials = () => Material.countDocuments({});
 export const countSubcategories = () =>
   SubCategory ? SubCategory.countDocuments({}) : Promise.resolve(0);
 
-// Brochure downloads / leads come from the brochure Lead model
-export const countBrochureDownloads = () => {
-  // If model isn't registered for some deployments, fallback to 0
+export const countBrochureDownloads = async () => {
   const Model = mongoose.models.Lead || BrochureLead;
-  return Model ? Model.countDocuments({}) : Promise.resolve(0);
+  const rows = await Model.aggregate([
+    {
+      $unwind: { path: "$downloadHistory", preserveNullAndEmptyArrays: false },
+    },
+    {
+      $match: {
+        $or: [
+          { "downloadHistory.status": "completed" },
+          { "downloadHistory.status": { $exists: false } },
+          { "downloadHistory.status": "" },
+        ],
+      },
+    },
+    { $match: { "downloadHistory.eventId": { $type: "string", $ne: "" } } },
+    { $group: { _id: "$downloadHistory.eventId" } },
+    { $count: "total" },
+  ]);
+  return rows[0]?.total || 0;
+};
+
+export const countBrochureViews = async () => {
+  const Model = mongoose.models.Lead || BrochureLead;
+  const rows = await Model.aggregate([
+    { $unwind: { path: "$viewHistory", preserveNullAndEmptyArrays: false } },
+    { $match: { "viewHistory.eventId": { $type: "string", $ne: "" } } },
+    { $group: { _id: "$viewHistory.eventId" } },
+    { $count: "total" },
+  ]);
+  return rows[0]?.total || 0;
+};
+
+export const countUniqueBrochureProducts = async () => {
+  const Model = mongoose.models.Lead || BrochureLead;
+  const [views, downloadRows] = await Promise.all([
+    Model.aggregate([
+      { $unwind: "$viewHistory" },
+      {
+        $match: {
+          "viewHistory.eventId": { $type: "string", $ne: "" },
+          "viewHistory.productSlug": { $type: "string", $ne: "" },
+        },
+      },
+      {
+        $group: {
+          _id: "$viewHistory.eventId",
+          productSlug: { $first: "$viewHistory.productSlug" },
+        },
+      },
+      { $group: { _id: "$productSlug" } },
+      { $count: "total" },
+    ]),
+    Model.aggregate([
+      { $unwind: "$downloadHistory" },
+      {
+        $match: {
+          $or: [
+            { "downloadHistory.status": "completed" },
+            { "downloadHistory.status": { $exists: false } },
+            { "downloadHistory.status": "" },
+          ],
+        },
+      },
+      {
+        $match: {
+          "downloadHistory.eventId": { $type: "string", $ne: "" },
+          "downloadHistory.productSlug": { $type: "string", $ne: "" },
+        },
+      },
+      {
+        $group: {
+          _id: "$downloadHistory.eventId",
+          productSlug: { $first: "$downloadHistory.productSlug" },
+        },
+      },
+      { $group: { _id: "$productSlug" } },
+      { $count: "total" },
+    ]),
+  ]);
+  return {
+    viewed: views[0]?.total || 0,
+    downloaded: downloadRows[0]?.total || 0,
+  };
 };
 
 // Additional optional counts: drawing requests, quote requests, media library, users, roles
@@ -78,9 +157,233 @@ export const latestLeads = (limit = 10) => {
 };
 export const latestDownloads = (limit = 10) => {
   const Model = mongoose.models.Lead || BrochureLead;
-  return Model
-    ? Model.find({}).sort({ createdAt: -1 }).limit(limit).lean()
-    : Promise.resolve([]);
+  if (!Model) return Promise.resolve([]);
+  return Model.aggregate([
+    { $unwind: "$downloadHistory" },
+    {
+      $match: {
+        $or: [
+          { "downloadHistory.status": "completed" },
+          { "downloadHistory.status": { $exists: false } },
+          { "downloadHistory.status": "" },
+        ],
+      },
+    },
+    { $match: { "downloadHistory.eventId": { $type: "string", $ne: "" } } },
+    {
+      $group: {
+        _id: "$downloadHistory.eventId",
+        leadId: { $first: "$_id" },
+        firstName: { $first: "$firstName" },
+        lastName: { $first: "$lastName" },
+        email: { $first: "$email" },
+        companyName: { $first: "$companyName" },
+        mobileNumber: { $first: "$mobileNumber" },
+        event: { $first: "$downloadHistory" },
+      },
+    },
+    { $set: { downloadedAt: "$event.downloadedAt" } },
+    { $sort: { downloadedAt: -1 } },
+    { $limit: Math.max(1, Math.min(Number(limit) || 10, 100)) },
+    {
+      $project: {
+        _id: 0,
+        eventId: "$_id",
+        leadId: "$leadId",
+        customerName: {
+          $trim: {
+            input: {
+              $concat: [
+                { $ifNull: ["$firstName", ""] },
+                " ",
+                { $ifNull: ["$lastName", ""] },
+              ],
+            },
+          },
+        },
+        email: "$email",
+        companyName: "$companyName",
+        mobileNumber: "$mobileNumber",
+        productId: "$event.productId",
+        productSlug: "$event.productSlug",
+        productName: "$event.productName",
+        downloadedAt: "$downloadedAt",
+        sessionId: "$event.sessionId",
+        status: { $ifNull: ["$event.status", "completed"] },
+        name: "$event.productName",
+        leadName: {
+          $trim: {
+            input: {
+              $concat: [
+                { $ifNull: ["$firstName", ""] },
+                " ",
+                { $ifNull: ["$lastName", ""] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]);
+};
+
+export const latestViews = (limit = 10) => {
+  const Model = mongoose.models.Lead || BrochureLead;
+  if (!Model) return Promise.resolve([]);
+  return Model.aggregate([
+    { $unwind: "$viewHistory" },
+    { $match: { "viewHistory.eventId": { $type: "string", $ne: "" } } },
+    {
+      $group: {
+        _id: "$viewHistory.eventId",
+        leadId: { $first: "$_id" },
+        firstName: { $first: "$firstName" },
+        lastName: { $first: "$lastName" },
+        event: { $first: "$viewHistory" },
+      },
+    },
+    { $set: { viewedAt: "$event.viewedAt" } },
+    { $sort: { viewedAt: -1 } },
+    { $limit: Math.max(1, Math.min(Number(limit) || 10, 100)) },
+    {
+      $project: {
+        _id: 0,
+        eventId: "$_id",
+        productId: "$event.productId",
+        productSlug: "$event.productSlug",
+        productName: "$event.productName",
+        viewedAt: "$viewedAt",
+        sessionId: "$event.sessionId",
+        leadId: "$leadId",
+        name: "$event.productName",
+        leadName: {
+          $concat: [
+            { $ifNull: ["$firstName", ""] },
+            " ",
+            { $ifNull: ["$lastName", ""] },
+          ],
+        },
+      },
+    },
+  ]);
+};
+
+export const countVerifiedLeads = () =>
+  (mongoose.models.Lead || BrochureLead).countDocuments({
+    $or: [{ status: "otp_verified" }, { verifiedAt: { $ne: null } }],
+  });
+
+export const brochureProductActivity = async () => {
+  const Model = mongoose.models.Lead || BrochureLead;
+  const rows = await Model.aggregate([
+    {
+      $facet: {
+        views: [
+          {
+            $unwind: {
+              path: "$viewHistory",
+              preserveNullAndEmptyArrays: false,
+            },
+          },
+          {
+            $match: {
+              "viewHistory.eventId": { $type: "string", $ne: "" },
+              "viewHistory.productSlug": { $type: "string", $ne: "" },
+            },
+          },
+          {
+            $group: {
+              _id: "$viewHistory.eventId",
+              leadId: { $first: "$_id" },
+              productSlug: { $first: "$viewHistory.productSlug" },
+              productName: { $first: "$viewHistory.productName" },
+            },
+          },
+          {
+            $group: {
+              _id: "$productSlug",
+              productName: { $first: "$productName" },
+              views: { $sum: 1 },
+              uniqueCustomers: { $addToSet: "$leadId" },
+            },
+          },
+          { $set: { uniqueCustomers: { $size: "$uniqueCustomers" } } },
+        ],
+        downloads: [
+          {
+            $unwind: {
+              path: "$downloadHistory",
+              preserveNullAndEmptyArrays: false,
+            },
+          },
+          {
+            $match: {
+              $or: [
+                { "downloadHistory.status": "completed" },
+                { "downloadHistory.status": { $exists: false } },
+                { "downloadHistory.status": "" },
+              ],
+            },
+          },
+          {
+            $match: {
+              "downloadHistory.eventId": { $type: "string", $ne: "" },
+              "downloadHistory.productSlug": { $type: "string", $ne: "" },
+            },
+          },
+          {
+            $group: {
+              _id: "$downloadHistory.eventId",
+              leadId: { $first: "$_id" },
+              productSlug: { $first: "$downloadHistory.productSlug" },
+              productName: { $first: "$downloadHistory.productName" },
+            },
+          },
+          {
+            $group: {
+              _id: "$productSlug",
+              productName: { $first: "$productName" },
+              downloads: { $sum: 1 },
+              uniqueCustomers: { $addToSet: "$leadId" },
+            },
+          },
+          { $set: { uniqueCustomers: { $size: "$uniqueCustomers" } } },
+        ],
+      },
+    },
+  ]);
+
+  const activity = new Map();
+  for (const row of rows[0]?.views || []) {
+    activity.set(row._id, {
+      productSlug: row._id,
+      productName: row.productName,
+      views: row.views,
+      downloads: 0,
+      uniqueViewCustomers: row.uniqueCustomers || 0,
+      uniqueDownloadCustomers: 0,
+    });
+  }
+  for (const row of rows[0]?.downloads || []) {
+    const existing = activity.get(row._id) || {
+      productSlug: row._id,
+      productName: row.productName,
+      views: 0,
+      downloads: 0,
+      uniqueViewCustomers: 0,
+      uniqueDownloadCustomers: 0,
+    };
+    existing.downloads = row.downloads;
+    existing.uniqueDownloadCustomers = row.uniqueCustomers || 0;
+    if (!existing.productName) existing.productName = row.productName;
+    activity.set(row._id, existing);
+  }
+  return Array.from(activity.values()).sort(
+    (a, b) =>
+      b.views - a.views ||
+      b.downloads - a.downloads ||
+      String(a.productSlug).localeCompare(String(b.productSlug)),
+  );
 };
 
 export const latestContent = (limit = 6) => {
@@ -107,6 +410,9 @@ export default {
   countMaterials,
   countSubcategories,
   countBrochureDownloads,
+  countBrochureViews,
+  countUniqueBrochureProducts,
+  countVerifiedLeads,
   countLeads,
   countDrawingRequests,
   countEnquiries,
@@ -118,6 +424,8 @@ export default {
   latestProducts,
   latestLeads,
   latestDownloads,
+  latestViews,
   latestMaterials,
   latestContent,
+  brochureProductActivity,
 };

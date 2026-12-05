@@ -6,7 +6,6 @@ const productSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fields = [
   "firstName",
   "lastName",
-  "companyName",
   "email",
   "mobileNumber",
   "productId",
@@ -32,6 +31,8 @@ export const validateRequestOtpBody = (body = {}) => {
         },
       };
     }
+
+    data.companyName = normalizeString(body.companyName) || "Not provided";
   }
 
   data.email = data.email.toLowerCase();
@@ -61,6 +62,7 @@ export const validateRequestOtpBody = (body = {}) => {
 export const validateVerifyOtpBody = (body = {}) => {
   const mobileNumber = normalizeString(body.mobileNumber);
   const otp = normalizeString(body.otp);
+  const otpSessionId = normalizeString(body.otpSessionId);
 
   if (!mobileNumber) {
     return {
@@ -102,12 +104,14 @@ export const validateVerifyOtpBody = (body = {}) => {
     data: {
       mobileNumber,
       otp,
+      otpSessionId,
     },
   };
 };
 
 export const validateResendOtpBody = (body = {}) => {
   const mobileNumber = normalizeString(body.mobileNumber);
+  const otpSessionId = normalizeString(body.otpSessionId);
 
   if (!mobileNumber) {
     return {
@@ -130,6 +134,7 @@ export const validateResendOtpBody = (body = {}) => {
   return {
     data: {
       mobileNumber,
+      otpSessionId,
     },
   };
 };

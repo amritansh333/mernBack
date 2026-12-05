@@ -34,7 +34,16 @@ export const corsOptions = {
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "Cache-Control", "Pragma"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "Cache-Control",
+    "Pragma",
+    "Range",
+    "X-Brochure-Event-Id",
+    "Idempotency-Key",
+  ],
+  exposedHeaders: ["Accept-Ranges", "Content-Length", "Content-Range"],
 };
 
 export const corsMiddleware = cors(corsOptions);

@@ -40,9 +40,9 @@ const formatMaterial = (material, products) => {
       : material.desc || "",
 
     grades: relatedProducts.map((product) => ({
-  name: product.name,
-  path: product.path || "",
-})),
+      name: product.name,
+      path: product.path || "",
+    })),
     industries,
     keyProps: material.keyProperties || [],
     maxTemp: material.maxTemp,

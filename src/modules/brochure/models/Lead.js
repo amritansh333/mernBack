@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const downloadHistorySchema = new mongoose.Schema(
   {
+    eventId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
     productId: {
       type: String,
       required: true,
@@ -32,6 +38,66 @@ const downloadHistorySchema = new mongoose.Schema(
       trim: true,
     },
 
+    status: {
+      type: String,
+      enum: ["initiated", "completed", "failed"],
+      default: "completed",
+      trim: true,
+    },
+
+    ip: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    userAgent: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+  },
+  { _id: false },
+);
+
+const viewHistorySchema = new mongoose.Schema(
+  {
+    eventId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    productId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    productSlug: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+
+    productName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    viewedAt: {
+      type: Date,
+      required: true,
+    },
+
+    sessionId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
     ip: {
       type: String,
       default: "",
@@ -49,6 +115,14 @@ const downloadHistorySchema = new mongoose.Schema(
 
 const leadSchema = new mongoose.Schema(
   {
+    submissionId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+      trim: true,
+    },
+
     firstName: {
       type: String,
       required: true,
@@ -136,11 +210,30 @@ const leadSchema = new mongoose.Schema(
       type: [downloadHistorySchema],
       default: [],
     },
+
+    viewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    lastViewedAt: {
+      type: Date,
+      default: null,
+    },
+
+    viewHistory: {
+      type: [viewHistorySchema],
+      default: [],
+    },
   },
   { timestamps: true },
 );
 
 leadSchema.index({ email: 1, mobileNumber: 1, productId: 1 });
+leadSchema.index({ email: 1, mobileNumber: 1 });
 leadSchema.index({ productSlug: 1, createdAt: -1 });
+leadSchema.index({ "downloadHistory.eventId": 1 });
+leadSchema.index({ "viewHistory.eventId": 1 });
 
 export default mongoose.model("Lead", leadSchema);

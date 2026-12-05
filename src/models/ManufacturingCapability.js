@@ -39,11 +39,18 @@ const additionalInfoSchema = new Schema(
     technicalDetails: { type: String, default: "" },
     specifications: { type: String, default: "" },
     applications: { type: [String], default: [] },
-    relatedCapabilities: { type: [Schema.Types.ObjectId], ref: "ManufacturingCapability", default: [] },
+    relatedCapabilities: {
+      type: [Schema.Types.ObjectId],
+      ref: "ManufacturingCapability",
+      default: [],
+    },
     faqs: {
       type: [
         new Schema(
-          { question: { type: String, trim: true }, answer: { type: String, trim: true } },
+          {
+            question: { type: String, trim: true },
+            answer: { type: String, trim: true },
+          },
           { _id: false },
         ),
       ],
@@ -69,12 +76,29 @@ const seoSchema = new Schema(
 const manufacturingCapabilitySchema = new Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 300 },
-    slug: { type: String, required: true, trim: true, lowercase: true, unique: true, index: true },
-    shortDescription: { type: String, default: "", trim: true, maxlength: 1000 },
+    slug: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+      unique: true,
+      index: true,
+    },
+    shortDescription: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 1000,
+    },
     detailedDescription: { type: String, default: "", trim: true },
     category: { type: String, default: "", trim: true, index: true },
     displayOrder: { type: Number, default: 0, index: true },
-    status: { type: String, enum: ["draft", "published", "archived"], default: "draft", index: true },
+    status: {
+      type: String,
+      enum: ["draft", "published", "archived"],
+      default: "draft",
+      index: true,
+    },
     featured: { type: Boolean, default: false, index: true },
     publishedAt: { type: Date, index: true },
     media: { type: [mediaSchema], default: [] },
@@ -85,7 +109,18 @@ const manufacturingCapabilitySchema = new Schema(
   { timestamps: true },
 );
 
-manufacturingCapabilitySchema.index({ status: 1, displayOrder: 1, publishedAt: -1 });
-manufacturingCapabilitySchema.index({ title: "text", shortDescription: "text", detailedDescription: "text" });
+manufacturingCapabilitySchema.index({
+  status: 1,
+  displayOrder: 1,
+  publishedAt: -1,
+});
+manufacturingCapabilitySchema.index({
+  title: "text",
+  shortDescription: "text",
+  detailedDescription: "text",
+});
 
-export default mongoose.model("ManufacturingCapability", manufacturingCapabilitySchema);
+export default mongoose.model(
+  "ManufacturingCapability",
+  manufacturingCapabilitySchema,
+);

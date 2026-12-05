@@ -30,9 +30,7 @@ const formatIndustry = (industry) => {
 // Get all industries
 export const getAllIndustries = async (req, res) => {
   try {
-    const industries = await Industry.find()
-      .sort({ order: 1, name: 1 })
-      .lean();
+    const industries = await Industry.find().sort({ order: 1, name: 1 }).lean();
 
     const result = industries.map(formatIndustry);
 

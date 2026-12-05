@@ -6,7 +6,15 @@ import logger from "./config/logger.js";
 mongoose
   .connect(env.mongoUri)
   .then(() => {
-    logger.info("MongoDB Connected");
+    const connection = mongoose.connection;
+    logger.info(
+      {
+        database: connection.name || "unknown",
+        host: connection.host || "unknown",
+        readyState: connection.readyState,
+      },
+      "MongoDB Connected",
+    );
 
     app.listen(env.port, () => {
       logger.info(`Server running on port ${env.port}`);

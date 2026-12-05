@@ -23,6 +23,7 @@ export const verifyOTPHash = (otp, otpHash) =>
   bcrypt.compare(String(otp), String(otpHash));
 
 export const generateSessionId = () => crypto.randomUUID();
+export const generateSubmissionId = () => crypto.randomUUID();
 
 export const createBrochureJwt = ({ leadId, sessionId, expiresAt }) => {
   const header = {

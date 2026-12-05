@@ -6,7 +6,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "migrate:phase2": "node scripts/migrations/002-populate-product-catalog-fields.js",
-    "migrate:cleanup-orphan-products": "node scripts/migrations/003-delete-orphan-brand-products.js"
+    "migrate:cleanup-orphan-products": "node scripts/migrations/003-delete-orphan-brand-products.js",
+    "migrate:brochure-view-tracking": "node scripts/migrations/008-initialize-brochure-view-tracking.js",
+    "migrate:lead-submission-id": "node scripts/migrations/009-backfill-lead-submission-id.js",
+    "reconcile:stale-downloads": "node scripts/reconcile-stale-brochure-downloads.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

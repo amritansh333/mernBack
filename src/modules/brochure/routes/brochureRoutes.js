@@ -4,9 +4,11 @@ import asyncHandler from "../../../middleware/asyncHandler.js";
 import {
   checkBrochureSession,
   downloadBrochure,
+  viewBrochure,
   requestOtp,
   resendOtp,
   verifyOtp,
+  trackBrochureView,
 } from "../controllers/brochureController.js";
 import { requireBrochureSession } from "../middleware/requireBrochureSession.js";
 
@@ -51,10 +53,22 @@ router.post("/resend-otp", otpRequestRateLimiter, asyncHandler(resendOtp));
 router.get("/session", asyncHandler(checkBrochureSession));
 router.get("/check-session", asyncHandler(checkBrochureSession));
 router.get(
+  "/view/:productSlug",
+  brochureDownloadRateLimiter,
+  asyncHandler(requireBrochureSession),
+  asyncHandler(viewBrochure),
+);
+router.get(
   "/download/:productSlug",
   brochureDownloadRateLimiter,
   asyncHandler(requireBrochureSession),
   asyncHandler(downloadBrochure),
+);
+router.post(
+  "/view/:productSlug/track",
+  brochureDownloadRateLimiter,
+  asyncHandler(requireBrochureSession),
+  asyncHandler(trackBrochureView),
 );
 
 export default router;
