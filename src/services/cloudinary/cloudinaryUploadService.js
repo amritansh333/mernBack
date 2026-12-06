@@ -1,4 +1,7 @@
 import cloudinary from "../../config/cloudinary.js";
+import crypto from "crypto";
+
+export const SECURE_BROCHURE_FOLDER = "polyrib/secure-brochures";
 
 const validResourceTypes = new Set(["image", "video", "raw"]);
 const validDeliveryTypes = new Set(["upload", "authenticated"]);
@@ -58,6 +61,73 @@ export const uploadAsset = async ({
   });
 };
 
+export const uploadSecureBrochure = async ({ filePath }) => {
+  if (!filePath || typeof filePath !== "string") {
+    throw new Error("filePath is required for secure brochure upload");
+  }
+
+  const uploadId = crypto.randomUUID();
+  const publicId = `${SECURE_BROCHURE_FOLDER}/${uploadId}`;
+  const result = await cloudinary.uploader.upload(filePath, {
+    public_id: publicId,
+    folder: SECURE_BROCHURE_FOLDER,
+    asset_folder: SECURE_BROCHURE_FOLDER,
+    resource_type: "raw",
+    type: "authenticated",
+    overwrite: false,
+    unique_filename: false,
+    use_filename: false,
+  });
+
+  const returnedPublicId =
+    typeof result?.public_id === "string" ? result.public_id.trim() : "";
+
+  if (
+    !returnedPublicId ||
+    !returnedPublicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) ||
+    returnedPublicId.includes("..")
+  ) {
+    if (
+      returnedPublicId &&
+      returnedPublicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) &&
+      !returnedPublicId.includes("..")
+    ) {
+      await deleteAuthenticatedRawAsset(returnedPublicId).catch(() => {});
+    }
+    throw new Error(
+      "Cloudinary returned an invalid public ID for the secure brochure",
+    );
+  }
+
+  if (result.resource_type !== "raw" || result.type !== "authenticated") {
+    await deleteAuthenticatedRawAsset(returnedPublicId);
+    throw new Error(
+      "Cloudinary did not create the brochure as an authenticated raw asset",
+    );
+  }
+
+  return result;
+};
+
+export const deleteAuthenticatedRawAsset = async (publicId) => {
+  if (
+    !publicId ||
+    typeof publicId !== "string" ||
+    !publicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) ||
+    publicId.includes("..")
+  ) {
+    throw new Error("Invalid secure brochure public ID");
+  }
+
+  return cloudinary.uploader.destroy(publicId, {
+    resource_type: "raw",
+    type: "authenticated",
+    invalidate: true,
+  });
+};
+
 export default {
   uploadAsset,
+  uploadSecureBrochure,
+  deleteAuthenticatedRawAsset,
 };

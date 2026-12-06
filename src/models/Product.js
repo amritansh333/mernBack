@@ -69,6 +69,26 @@ const brochureSchema = new mongoose.Schema(
       trim: true,
       default: "authenticated",
     },
+    originalFilename: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    format: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "pdf",
+    },
+    bytes: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    uploadedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { _id: false },
 );
