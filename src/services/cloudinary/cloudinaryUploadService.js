@@ -1,6 +1,4 @@
 import cloudinary from "../../config/cloudinary.js";
-import crypto from "crypto";
-
 export const SECURE_BROCHURE_FOLDER = "polyrib/secure-brochures";
 
 const validResourceTypes = new Set(["image", "video", "raw"]);
@@ -61,30 +59,51 @@ export const uploadAsset = async ({
   });
 };
 
-export const uploadSecureBrochure = async ({ filePath }) => {
+export const getBrochureFilename = (productName) => {
+  if (typeof productName !== "string" || !productName.trim()) {
+    throw new Error("A product name is required to generate a brochure filename");
+  }
+
+  const withoutExtension = productName.trim().replace(/\.pdf$/i, "");
+  const normalized = withoutExtension
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  if (!normalized) {
+    throw new Error("Product name does not contain a valid filename component");
+  }
+
+  return `${normalized}.pdf`;
+};
+
+export const uploadSecureBrochure = async ({ filePath, productName }) => {
   if (!filePath || typeof filePath !== "string") {
     throw new Error("filePath is required for secure brochure upload");
   }
 
-  const uploadId = crypto.randomUUID();
-  const publicId = `${SECURE_BROCHURE_FOLDER}/${uploadId}`;
+  const brochureFilename = getBrochureFilename(productName);
   const result = await cloudinary.uploader.upload(filePath, {
-    public_id: publicId,
     folder: SECURE_BROCHURE_FOLDER,
-    asset_folder: SECURE_BROCHURE_FOLDER,
+    public_id: brochureFilename,
     resource_type: "raw",
     type: "authenticated",
-    overwrite: false,
+    overwrite: true,
+    invalidate: true,
     unique_filename: false,
     use_filename: false,
   });
 
   const returnedPublicId =
     typeof result?.public_id === "string" ? result.public_id.trim() : "";
+  const expectedPublicId = `${SECURE_BROCHURE_FOLDER}/${brochureFilename}`;
 
   if (
     !returnedPublicId ||
-    !returnedPublicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) ||
+    returnedPublicId !== expectedPublicId ||
     returnedPublicId.includes("..")
   ) {
     if (
@@ -128,6 +147,7 @@ export const deleteAuthenticatedRawAsset = async (publicId) => {
 
 export default {
   uploadAsset,
+  getBrochureFilename,
   uploadSecureBrochure,
   deleteAuthenticatedRawAsset,
 };

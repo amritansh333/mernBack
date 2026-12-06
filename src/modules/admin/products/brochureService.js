@@ -180,7 +180,10 @@ export const uploadBrochure = async (productId, file) => {
         : null;
 
     try {
-      uploadResult = await uploadSecureBrochure({ filePath: file.path });
+      uploadResult = await uploadSecureBrochure({
+        filePath: file.path,
+        productName: product.name,
+      });
     } catch (error) {
       error.statusCode = 502;
       throw error;

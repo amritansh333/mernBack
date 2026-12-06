@@ -8,6 +8,11 @@ import { adminResponse } from "../common/middleware/adminResponse.js";
 router.use(adminResponse);
 
 router.get(
+  "/summary",
+  requirePermission("leads.read"),
+  asyncHandler(controller.getLeadSummary),
+);
+router.get(
   "/",
   requirePermission("leads.read"),
   asyncHandler(controller.listLeads),
