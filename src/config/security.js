@@ -24,3 +24,12 @@ export const apiRateLimiter = rateLimit({
     message: "Too many requests, please try again later.",
   },
 });
+
+export const createSubmissionRateLimiter = ({ windowMs, limit, message }) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message },
+  });

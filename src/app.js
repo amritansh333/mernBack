@@ -28,8 +28,8 @@ import blogRoutes from "./modules/blog/routes.js";
 import newsEventsRoutes from "./modules/newsEvents/routes.js";
 import manufacturingCapabilityRoutes from "./routes/manufacturingCapabilityRoutes.js";
 
-import enquiryRoutes from "./routes/enquiryRoutes.js";
-import drawingRequestRoutes from "./modules/drawing-requests/routes.js";
+import enquiryRoutes from "./modules/enquiries/routes/enquiryRoutes.js";
+import drawingRequestRoutes from "./modules/drawingRequests/routes/drawingRequestRoutes.js";
 
 // Admin routes
 import adminModule from "./modules/admin/index.js";
@@ -101,10 +101,9 @@ app.use(
 );
 app.use("/uploads", express.static(path.join(__dirname, "../public/uploads")));
 
-app.use(
-  "/uploads/drawings",
-  express.static(path.join(__dirname, "../public/uploads/drawings")),
-);
+app.use("/uploads/drawings", (req, res) => {
+  res.status(404).json({ success: false, message: "Private drawing storage is not public" });
+});
 
 app.use(
   "/catalogs",

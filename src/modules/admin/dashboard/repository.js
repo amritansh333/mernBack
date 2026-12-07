@@ -2,7 +2,7 @@ import Product from "../../../models/Product.js";
 import Category from "../../../models/Category.js";
 import Brand from "../../../models/Brand.js";
 import Material from "../../../models/Material.js";
-import Enquiry from "../../../models/Enquiry.js";
+import Enquiry from "../../enquiries/models/Enquiry.js";
 import SubCategory from "../../../models/SubCategory.js";
 import Industry from "../../../models/Industry.js";
 import BlogPost from "../../../models/BlogPost.js";

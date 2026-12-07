@@ -22,6 +22,31 @@ router.patch(
   requirePermission("drawingRequests.update"),
   asyncHandler(controller.updateDrawingRequestStatus),
 );
+router.patch(
+  "/:id/assign",
+  requirePermission("drawingRequests.update"),
+  asyncHandler(controller.assignDrawingRequest),
+);
+router.post(
+  "/:id/notes",
+  requirePermission("drawingRequests.update"),
+  asyncHandler(controller.addDrawingRequestNote),
+);
+router.patch(
+  "/:id/follow-up",
+  requirePermission("drawingRequests.update"),
+  asyncHandler(controller.updateDrawingRequestFollowUp),
+);
+router.get(
+  "/:requestId/files/:fileId/download",
+  requirePermission("drawingRequests.download"),
+  asyncHandler(controller.downloadDrawingFile),
+);
+router.get(
+  "/:requestId/files/:fileId/preview",
+  requirePermission("drawingRequests.read"),
+  asyncHandler(controller.previewDrawingFile),
+);
 router.delete(
   "/:id",
   requirePermission("drawingRequests.delete"),

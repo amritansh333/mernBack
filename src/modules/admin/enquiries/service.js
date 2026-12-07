@@ -1,11 +1,15 @@
-import Enquiry from "../../../models/Enquiry.js";
+import Enquiry from "../../enquiries/models/Enquiry.js";
+import User from "../users/User.js";
+import { writeAuditLog } from "../../auditLogService.js";
 
 export const ALLOWED_STATUSES = [
   "New",
   "Contacted",
-  "In Progress",
-  "Resolved",
+  "Quotation In Progress",
+  "Quotation Sent",
+  "Converted",
   "Closed",
+  "Rejected",
 ];
 
 export const listEnquiries = async ({
@@ -13,6 +17,13 @@ export const listEnquiries = async ({
   limit = 10,
   search = "",
   status = "",
+  customer = "",
+  company = "",
+  assignedTo = "",
+  from = "",
+  to = "",
+  sortBy = "createdAt",
+  sortOrder = "desc",
 }) => {
   const q = (search || "").trim();
   const normalizedStatus = typeof status === "string" ? status.trim() : "";
@@ -32,10 +43,19 @@ export const listEnquiries = async ({
   if (normalizedStatus && ALLOWED_STATUSES.includes(normalizedStatus)) {
     filter.status = normalizedStatus;
   }
+  if (customer) filter.$or = [...(filter.$or || []), { fullName: { $regex: customer, $options: "i" } }];
+  if (company) filter.company = { $regex: company, $options: "i" };
+  if (assignedTo) filter.assignedTo = assignedTo;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) filter.createdAt.$gte = new Date(from);
+    if (to) filter.createdAt.$lte = new Date(to);
+  }
 
   const skip = Math.max(0, page - 1) * limit;
+  const sortField = ["createdAt", "updatedAt", "fullName", "company", "email", "status"].includes(sortBy) ? sortBy : "createdAt";
   const [rowsRaw, total] = await Promise.all([
-    Enquiry.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Enquiry.find(filter).populate("assignedTo", "name email role").sort({ [sortField]: sortOrder === "asc" ? 1 : -1 }).skip(skip).limit(limit).lean(),
     Enquiry.countDocuments(filter),
   ]);
 
@@ -63,7 +83,7 @@ export const getEnquiry = async (id) => {
     : null;
 };
 
-export const updateEnquiryStatus = async (id, status) => {
+export const updateEnquiryStatus = async (id, status, adminId, remarks = "") => {
   const normalizedStatus = typeof status === "string" ? status.trim() : "";
 
   if (!ALLOWED_STATUSES.includes(normalizedStatus)) {
@@ -72,11 +92,96 @@ export const updateEnquiryStatus = async (id, status) => {
     throw error;
   }
 
-  return Enquiry.findByIdAndUpdate(
-    id,
-    { status: normalizedStatus },
-    { new: true, runValidators: true },
-  ).lean();
+  const item = await Enquiry.findById(id);
+  if (!item) return null;
+  const previousStatus = item.status;
+  item.status = normalizedStatus;
+  item.statusHistory.push({
+    previousStatus,
+    newStatus: normalizedStatus,
+    changedBy: adminId,
+    remarks,
+  });
+  await item.save();
+  await writeAuditLog({
+    adminId,
+    action: "enquiry.status_changed",
+    entityType: "Enquiry",
+    entityId: item._id,
+    metadata: { previousStatus, newStatus: normalizedStatus },
+  });
+  return item.toObject();
 };
 
-export default { listEnquiries, getEnquiry, updateEnquiryStatus };
+export const assignEnquiry = async (id, assignedTo, adminId) => {
+  const item = await Enquiry.findById(id);
+  if (!item) return null;
+  if (assignedTo) {
+    const user = await User.findOne({ _id: assignedTo, status: "Active" }).lean();
+    if (!user) {
+      const error = new Error("Assigned employee is invalid or inactive");
+      error.statusCode = 422;
+      throw error;
+    }
+  }
+  item.assignedTo = assignedTo || null;
+  await item.save();
+  await writeAuditLog({
+    adminId,
+    action: "enquiry.assigned",
+    entityType: "Enquiry",
+    entityId: item._id,
+    metadata: { assignedTo: assignedTo || null },
+  });
+  return item.toObject();
+};
+
+export const addEnquiryNote = async (id, content, adminId) => {
+  if (typeof content !== "string" || content.trim().length < 1 || content.trim().length > 3000) {
+    const error = new Error("Internal note must be between 1 and 3000 characters");
+    error.statusCode = 422;
+    throw error;
+  }
+  const item = await Enquiry.findById(id);
+  if (!item) return null;
+  item.internalNotes.push({ content: content.trim(), createdBy: adminId, createdAt: new Date() });
+  await item.save();
+  await writeAuditLog({
+    adminId,
+    action: "enquiry.note_added",
+    entityType: "Enquiry",
+    entityId: item._id,
+    metadata: {},
+  });
+  return item.toObject();
+};
+
+export const updateEnquiryFollowUp = async (id, followUpDate, adminId) => {
+  const parsed = followUpDate ? new Date(followUpDate) : null;
+  if (parsed && Number.isNaN(parsed.getTime())) {
+    const error = new Error("Invalid follow-up date");
+    error.statusCode = 422;
+    throw error;
+  }
+  const item = await Enquiry.findById(id);
+  if (!item) return null;
+  item.followUpDate = parsed;
+  await item.save();
+  await writeAuditLog({
+    adminId,
+    action: "enquiry.follow_up_updated",
+    entityType: "Enquiry",
+    entityId: item._id,
+    metadata: { followUpDate: parsed },
+  });
+  return item.toObject();
+};
+
+export default {
+  listEnquiries,
+  getEnquiry,
+  updateEnquiryStatus,
+  assignEnquiry,
+  addEnquiryNote,
+  updateEnquiryFollowUp,
+};

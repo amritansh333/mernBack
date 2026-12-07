@@ -1,4 +1,3 @@
-import env from "../config/env.js";
 import logger from "../config/logger.js";
 
 export const notFound = (req, res, next) => {
@@ -45,10 +44,6 @@ export const errorHandler = (error, req, res, next) => {
     return res
       .status(400)
       .json({ success: false, message: error.message || "File upload failed" });
-  }
-
-  if (!env.isProduction && statusCode === 500 && error.stack) {
-    payload.stack = error.stack;
   }
 
   if (Array.isArray(error.errors) && error.errors.length > 0) {

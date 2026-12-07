@@ -71,6 +71,11 @@ const env = Object.freeze({
 
   rateLimitMax: toNumber(getEnv("RATE_LIMIT_MAX"), 300),
 
+  quoteEnquiryRateLimit: toNumber(getEnv("QUOTE_ENQUIRY_RATE_LIMIT"), 5),
+  drawingRequestRateLimit: toNumber(getEnv("DRAWING_REQUEST_RATE_LIMIT"), 5),
+  formRateLimitWindowMs: toNumber(getEnv("FORM_RATE_LIMIT_WINDOW_MS"), 15 * 60 * 1000),
+  duplicateSubmissionWindowMs: toNumber(getEnv("DUPLICATE_SUBMISSION_WINDOW_MS"), 60 * 1000),
+
   /* =========================
      BROCHURE AUTHENTICATION
   ========================= */
@@ -116,6 +121,13 @@ const env = Object.freeze({
   otpLogging: toBoolean(getEnv("OTP_LOGGING"), !isProduction),
 
   logToDb: toBoolean(getEnv("LOG_TO_DB"), false),
+
+  /* =========================
+     PRIVATE DRAWING STORAGE
+  ========================= */
+  privateStorageFolder: getEnv("PRIVATE_STORAGE_FOLDER", "polyrib/private/drawings"),
+  privateDownloadExpirySeconds: toNumber(getEnv("PRIVATE_DOWNLOAD_EXPIRY_SECONDS"), 300),
+  cloudinaryUploadTimeoutMs: toNumber(getEnv("CLOUDINARY_UPLOAD_TIMEOUT_MS"), 60000),
 });
 
 export default env;

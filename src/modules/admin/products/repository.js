@@ -1,5 +1,5 @@
 import Product from "../../../models/Product.js";
-import Enquiry from "../../../models/Enquiry.js";
+import Enquiry from "../../enquiries/models/Enquiry.js";
 
 export const count = (query) => Product.countDocuments(query);
 

@@ -3,7 +3,7 @@ import Category from "../../../models/Category.js";
 import Brand from "../../../models/Brand.js";
 import SubCategory from "../../../models/SubCategory.js";
 import Material from "../../../models/Material.js";
-import Enquiry from "../../../models/Enquiry.js";
+import Enquiry from "../../enquiries/models/Enquiry.js";
 import mongoose from "mongoose";
 import BrochureLead from "../../brochure/models/Lead.js";
 import SystemLog from "../system-logs/SystemLog.js";

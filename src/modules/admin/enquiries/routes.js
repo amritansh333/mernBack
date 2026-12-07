@@ -22,5 +22,20 @@ router.patch(
   requirePermission("enquiries.update"),
   asyncHandler(controller.updateEnquiryStatus),
 );
+router.patch(
+  "/:id/assign",
+  requirePermission("enquiries.update"),
+  asyncHandler(controller.assignEnquiry),
+);
+router.post(
+  "/:id/notes",
+  requirePermission("enquiries.update"),
+  asyncHandler(controller.addEnquiryNote),
+);
+router.patch(
+  "/:id/follow-up",
+  requirePermission("enquiries.update"),
+  asyncHandler(controller.updateEnquiryFollowUp),
+);
 
 export default router;
