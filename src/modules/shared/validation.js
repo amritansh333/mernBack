@@ -5,11 +5,12 @@ export const normalizeEmail = (value) =>
   typeof value === "string" ? value.trim().toLowerCase() : "";
 
 export const isMeaningfulText = (value, min = 1) =>
-  typeof value === "string" && value.trim().length >= min && /[\p{L}\p{N}]/u.test(value);
+  typeof value === "string" &&
+  value.trim().length >= min &&
+  /[\p{L}\p{N}]/u.test(value);
 
 export const validateFullName = (value) =>
-  typeof value === "string" &&
-  /^[\p{L}\p{M} .'-]{2,100}$/u.test(value.trim());
+  typeof value === "string" && /^[\p{L}\p{M} .'-]{2,100}$/u.test(value.trim());
 
 export const validateEmail = (value) =>
   typeof value === "string" &&

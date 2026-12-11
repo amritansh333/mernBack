@@ -61,10 +61,6 @@ const buildDownloads = (product) => {
     return machineDownloads;
   }
 
-  if (typeof product.pdfUrl === "string" && product.pdfUrl.trim()) {
-    return [{ label: "Product PDF", url: product.pdfUrl.trim() }];
-  }
-
   return [];
 };
 

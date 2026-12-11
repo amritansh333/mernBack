@@ -12,12 +12,17 @@ const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, callback) => {
       if (!req.tempUploadDirectory) {
-        req.tempUploadDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "polyrib-drawings-"));
+        req.tempUploadDirectory = fs.mkdtempSync(
+          path.join(os.tmpdir(), "polyrib-drawings-"),
+        );
       }
       callback(null, req.tempUploadDirectory);
     },
     filename: (req, file, callback) => {
-      callback(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`);
+      callback(
+        null,
+        `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`,
+      );
     },
   }),
   limits: {
@@ -27,7 +32,9 @@ const upload = multer({
   },
 });
 
-const fieldsMiddleware = upload.fields([{ name: "drawings", maxCount: MAX_FILES }]);
+const fieldsMiddleware = upload.fields([
+  { name: "drawings", maxCount: MAX_FILES },
+]);
 
 export const drawingUpload = (req, res, next) => {
   fieldsMiddleware(req, res, (error) => {

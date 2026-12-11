@@ -12,6 +12,28 @@ const semiFinishedFilter = {
 const legacyProductProjection =
   "-experience -category -subCategory -path -downloads -seo -isVisible";
 
+const withBrochureAvailability = (product) => {
+  if (!product) return product;
+  const brochure =
+    product.brochureId && typeof product.brochureId === "object"
+      ? product.brochureId
+      : null;
+  const safeProduct = {
+    ...product,
+    brochureId: brochure
+      ? String(brochure._id)
+      : product.brochureId
+        ? String(product.brochureId)
+        : null,
+    brochureInfo:
+      brochure && brochure.isActive !== false
+        ? { name: brochure.name, description: brochure.description || "" }
+        : null,
+    hasBrochure: Boolean(brochure && brochure.isActive !== false),
+  };
+  return safeProduct;
+};
+
 /**
  * Returns legacy category documents for the original category endpoint.
  */
@@ -92,7 +114,9 @@ export const getProductsByBrandId = (brandId) =>
     .populate("brand")
     .populate("materials")
     .populate("industries")
-    .lean();
+    .populate("brochureId", "name description isActive")
+    .lean()
+    .then((products) => products.map(withBrochureAvailability));
 
 export const getProductsByBrandSlug = async (slug) => {
   const brand = await Brand.findOne({ slug }).lean();
@@ -109,7 +133,9 @@ export const getProductsByBrandSlug = async (slug) => {
     .populate("brand")
     .populate("materials", "name")
     .populate("industries")
-    .lean();
+    .populate("brochureId", "name description isActive")
+    .lean()
+    .then((products) => products.map(withBrochureAvailability));
 
   return { brand, products };
 };
@@ -123,6 +149,7 @@ export const getProductBySlug = async (slug) => {
     .populate("brand")
     .populate("materials")
     .populate("industries")
+    .populate("brochureId", "name description isActive")
     .lean();
 
   if (!product) {
@@ -133,7 +160,7 @@ export const getProductBySlug = async (slug) => {
 
   return {
     brand,
-    product,
+    product: withBrochureAvailability(product),
   };
 };
 

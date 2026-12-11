@@ -10,7 +10,7 @@ import authRoutes from "./auth/routes.js";
 import searchRoutes from "./search/routes.js";
 import { requireAuth } from "../../middleware/requireAuth.js";
 import leadsRoutes from "./leads/routes.js";
-import brochureRoutes from "./brochure-downloads/routes.js";
+import brochureDownloadRoutes from "./brochure-downloads/routes.js";
 import drawingRequestsRoutes from "./drawing-requests/routes.js";
 import catalogRequestsRoutes from "./catalogrequests/routes.js";
 import enquiriesRoutes from "./enquiries/routes.js";
@@ -26,6 +26,7 @@ import industriesRoutes from "./industries/routes.js";
 import newsEventsRoutes from "./news-events/routes.js";
 import tagsRoutes from "./tags/routes.js";
 import manufacturingCapabilitiesRoutes from "./manufacturing-capabilities/routes.js";
+import brochureManagementRoutes from "../brochures/routes/brochureRoutes.js";
 
 const router = express.Router();
 
@@ -36,6 +37,7 @@ router.use("/auth", authRoutes);
 router.use(requireAuth);
 
 router.use("/products", productsRoutes);
+router.use("/brochures", brochureManagementRoutes);
 router.use("/categories", categoriesRoutes);
 router.use("/subcategories", subcategoriesRoutes);
 router.use("/brands", brandsRoutes);
@@ -43,7 +45,7 @@ router.use("/materials", materialsRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/search", searchRoutes);
 router.use("/leads", leadsRoutes);
-router.use("/brochure-downloads", brochureRoutes);
+router.use("/brochure-downloads", brochureDownloadRoutes);
 router.use("/drawing-requests", drawingRequestsRoutes);
 router.use("/catalogrequests", catalogRequestsRoutes);
 router.use("/enquiries", enquiriesRoutes);

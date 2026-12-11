@@ -42,6 +42,26 @@ const formatMaterial = (material, products) => {
     grades: relatedProducts.map((product) => ({
       name: product.name,
       path: product.path || "",
+      brochureId:
+        product.brochureId && typeof product.brochureId === "object"
+          ? String(product.brochureId._id)
+          : product.brochureId
+            ? String(product.brochureId)
+            : null,
+      brochureInfo:
+        product.brochureId &&
+        typeof product.brochureId === "object" &&
+        product.brochureId.isActive !== false
+          ? {
+              name: product.brochureId.name,
+              description: product.brochureId.description || "",
+            }
+          : null,
+      hasBrochure: Boolean(
+        product.brochureId &&
+        typeof product.brochureId === "object" &&
+        product.brochureId.isActive !== false,
+      ),
     })),
     industries,
     keyProps: material.keyProperties || [],
@@ -86,7 +106,8 @@ export const getAllMaterials = async (req, res) => {
       materials: { $in: materialIds },
       isVisible: { $ne: false },
     })
-      .select("name path materials industries -_id")
+      .select("name path materials industries brochureId -_id")
+      .populate("brochureId", "name description isActive")
       .populate({
         path: "industries",
         select: "name slug",
@@ -124,7 +145,8 @@ export const getMaterialBySlug = async (req, res) => {
       materials: material._id,
       isVisible: { $ne: false },
     })
-      .select("name path materials industries -_id")
+      .select("name path materials industries brochureId -_id")
+      .populate("brochureId", "name description isActive")
       .populate({
         path: "industries",
         select: "name slug",

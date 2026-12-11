@@ -1,6 +1,8 @@
 import * as repo from "./repository.js";
 import { serializeProduct, serializeList } from "./serializer.js";
 import { validatePagination, validateSort } from "./validator.js";
+import Brochure from "../../brochures/models/Brochure.js";
+import mongoose from "mongoose";
 
 const buildQueryFromReq = (req) => {
   const q = {};
@@ -30,6 +32,21 @@ const buildQueryFromReq = (req) => {
   return q;
 };
 
+const validateBrochureAssociation = async (payload) => {
+  if (!Object.prototype.hasOwnProperty.call(payload, "brochureId")) return;
+  if (payload.brochureId === null || payload.brochureId === "") {
+    payload.brochureId = null;
+    return;
+  }
+  if (!mongoose.Types.ObjectId.isValid(payload.brochureId)) {
+    throw { status: 400, message: "Invalid brochureId" };
+  }
+  const brochure = await Brochure.findById(payload.brochureId).lean();
+  if (!brochure) throw { status: 400, message: "Brochure not found" };
+  if (!brochure.isActive)
+    throw { status: 400, message: "Inactive brochure cannot be assigned" };
+};
+
 export const listProducts = async (req) => {
   const { page, limit } = validatePagination(req.query);
   const sortObj = validateSort(req.query.sort, "createdAt:desc");
@@ -42,7 +59,14 @@ export const listProducts = async (req) => {
       sort,
       skip: (page - 1) * limit,
       limit,
-      populate: ["category", "subCategory", "brand", "materials", "industries"],
+      populate: [
+        "category",
+        "subCategory",
+        "brand",
+        "materials",
+        "industries",
+        "brochureId",
+      ],
     }),
   ]);
 
@@ -59,6 +83,7 @@ export const getProduct = async (id) => {
     "brand",
     "materials",
     "industries",
+    "brochureId",
   ]);
   if (!item) return null;
   const enquiries = await repo.findEnquiriesByProductName(item.name, 5);
@@ -66,6 +91,7 @@ export const getProduct = async (id) => {
 };
 
 export const createProduct = async (payload, file) => {
+  await validateBrochureAssociation(payload);
   if (file) payload.image = `/uploads/products/${file.filename}`;
   if (payload.slug) {
     const exists = await repo.findOne({ slug: payload.slug });
@@ -78,11 +104,13 @@ export const createProduct = async (payload, file) => {
     "brand",
     "materials",
     "industries",
+    "brochureId",
   ]);
   return serializeProduct(doc);
 };
 
 export const updateProduct = async (id, payload, file) => {
+  await validateBrochureAssociation(payload);
   if (file) payload.image = `/uploads/products/${file.filename}`;
   if (payload.slug) {
     const existing = await repo.findOne({
@@ -99,6 +127,7 @@ export const updateProduct = async (id, payload, file) => {
     "brand",
     "materials",
     "industries",
+    "brochureId",
   ]);
   return serializeProduct(doc);
 };

@@ -19,7 +19,7 @@ export const serializeProduct = (doc) => {
     downloads,
     seo,
     isVisible,
-    pdfUrl,
+    brochureId,
     image,
     machineComponentData,
     createdAt,
@@ -45,7 +45,16 @@ export const serializeProduct = (doc) => {
     downloads,
     seo: seo || {},
     isVisible: isVisible !== undefined ? isVisible : true,
-    pdfUrl,
+    brochureId: brochureId ? String(brochureId._id || brochureId) : null,
+    brochureInfo:
+      brochureId && typeof brochureId === "object" && brochureId.name
+        ? { name: brochureId.name, description: brochureId.description || "" }
+        : null,
+    hasBrochure: Boolean(
+      brochureId && typeof brochureId === "object"
+        ? brochureId.isActive !== false
+        : brochureId,
+    ),
     image,
     machineComponentData,
     createdAt,

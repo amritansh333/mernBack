@@ -78,6 +78,26 @@ const toProductContent = ({ product, brand, subCategory, category }) => {
     slug: product.slug,
     path: product.path,
     image: product.image || "",
+    brochureId:
+      product.brochureId && typeof product.brochureId === "object"
+        ? String(product.brochureId._id)
+        : product.brochureId
+          ? String(product.brochureId)
+          : null,
+    brochureInfo:
+      product.brochureId &&
+      typeof product.brochureId === "object" &&
+      product.brochureId.isActive !== false
+        ? {
+            name: product.brochureId.name,
+            description: product.brochureId.description || "",
+          }
+        : null,
+    hasBrochure: Boolean(
+      product.brochureId &&
+      typeof product.brochureId === "object" &&
+      product.brochureId.isActive !== false,
+    ),
 
     description:
       machineData.description?.length > 0
@@ -99,9 +119,7 @@ const toProductContent = ({ product, brand, subCategory, category }) => {
         ? machineData.downloads
         : product.downloads?.length > 0
           ? product.downloads
-          : product.pdfUrl
-            ? [{ label: "Product PDF", url: product.pdfUrl }]
-            : [],
+          : [],
 
     keyFeatures: product.keyFeatures || [],
 

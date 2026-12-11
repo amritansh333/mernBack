@@ -2,7 +2,10 @@ import express from "express";
 import crypto from "crypto";
 import asyncHandler from "../../../middleware/asyncHandler.js";
 import * as controller from "../controllers/drawingRequestController.js";
-import { drawingUpload, rejectDrawingHoneypot } from "../middleware/drawingUploadMiddleware.js";
+import {
+  drawingUpload,
+  rejectDrawingHoneypot,
+} from "../middleware/drawingUploadMiddleware.js";
 import { createSubmissionRateLimiter } from "../../../config/security.js";
 import env from "../../../config/env.js";
 

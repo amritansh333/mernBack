@@ -1,10 +1,6 @@
 import Lead from "../../../modules/brochure/models/Lead.js";
 
-const buildLeadFilter = ({
-  search = "",
-  status = "",
-  activity = "",
-} = {}) => {
+const buildLeadFilter = ({ search = "", status = "", activity = "" } = {}) => {
   const q = (search || "").trim();
   const filter = {};
 
@@ -46,7 +42,11 @@ export const listLeads = async ({
   const safePage = Math.max(Number(page) || 1, 1);
   const skip = (safePage - 1) * safeLimit;
   const [rows, total] = await Promise.all([
-    Lead.find(filter).sort({ createdAt: -1 }).skip(skip).limit(safeLimit).lean(),
+    Lead.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(safeLimit)
+      .lean(),
     Lead.countDocuments(filter),
   ]);
 
@@ -126,7 +126,11 @@ export const listLeads = async ({
   };
 };
 
-export const getLeadSummary = async ({ search = "", status = "", activity = "" } = {}) => {
+export const getLeadSummary = async ({
+  search = "",
+  status = "",
+  activity = "",
+} = {}) => {
   const filter = buildLeadFilter({ search, status, activity });
   const [totals] = await Lead.aggregate([
     { $match: filter },

@@ -91,10 +91,11 @@ export const getMachineComponentsPage = async () => {
     ],
   })
     .select(
-      "name slug path order category subCategory brand description keyFeatures applications specifications downloads pdfUrl image machineComponentData materials industries",
+      "name slug path order category subCategory brand description keyFeatures applications specifications downloads brochureId image machineComponentData materials industries",
     )
     .populate("materials", "name slug")
     .populate("industries", "name slug")
+    .populate("brochureId", "name description isActive")
     .lean();
 
   const catalog = machineExperienceImplementation.buildCatalogResponse({
@@ -146,6 +147,7 @@ export const getMachineComponentSubcategoryPage = async (slug) => {
   })
     .populate("materials", "name slug")
     .populate("industries", "name slug")
+    .populate("brochureId", "name description isActive")
     .lean();
 
   const categoryById = new Map([[String(category._id), category]]);

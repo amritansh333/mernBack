@@ -19,7 +19,7 @@ import subCategoryRoutes from "./routes/subCategoryRoutes.js";
 import brandRoutes from "./routes/brandRoutes.js";
 import productFilterRoutes from "./routes/productFilterRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
-import brochureRoutes from "./modules/brochure/routes/brochureRoutes.js";
+import brochureAccessRoutes from "./modules/brochure/routes/brochureRoutes.js";
 import machineComponentRoutes from "./modules/machineComponents/routes/machineComponentRoutes.js";
 import semiFinishedRoutes from "./modules/semiFinished/routes/semiFinishedRoutes.js";
 import industryRoutes from "./routes/industryRoutes.js";
@@ -102,15 +102,15 @@ app.use(
 app.use("/uploads", express.static(path.join(__dirname, "../public/uploads")));
 
 app.use("/uploads/drawings", (req, res) => {
-  res.status(404).json({ success: false, message: "Private drawing storage is not public" });
+  res
+    .status(404)
+    .json({ success: false, message: "Private drawing storage is not public" });
 });
 
 app.use(
   "/catalogs",
   express.static(path.join(__dirname, "../public/catalogs")),
 );
-
-app.use("/pdfs", express.static(path.join(__dirname, "../public/pdfs")));
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -126,7 +126,7 @@ app.use("/api/subcategories", subCategoryRoutes);
 app.use("/api/brands", brandRoutes);
 app.use("/api/products", productFilterRoutes);
 app.use("/api/products", productRoutes);
-app.use("/api/brochure", brochureRoutes);
+app.use("/api/brochure", brochureAccessRoutes);
 app.use("/api/semi-finished", semiFinishedRoutes);
 app.use("/api/machine-components", machineComponentRoutes);
 app.use("/api/industries", industryRoutes);

@@ -42,7 +42,12 @@ export const updateDrawingRequestStatus = async (req, res) => {
     typeof req.body.status === "string" ? req.body.status.trim() : "";
 
   try {
-    const item = await service.updateDrawingRequestStatus(id, status, req.authUser.id, req.body.remarks);
+    const item = await service.updateDrawingRequestStatus(
+      id,
+      status,
+      req.authUser.id,
+      req.body.remarks,
+    );
 
     if (!item) {
       return res.apiError(404, "Drawing request not found");
@@ -70,7 +75,11 @@ export const deleteDrawingRequest = async (req, res) => {
 
 export const assignDrawingRequest = async (req, res) => {
   try {
-    const item = await service.assignDrawingRequest(req.params.id, req.body.assignedTo, req.authUser.id);
+    const item = await service.assignDrawingRequest(
+      req.params.id,
+      req.body.assignedTo,
+      req.authUser.id,
+    );
     if (!item) return res.apiError(404, "Drawing request not found");
     return res.apiSuccess(item, "Drawing request assigned successfully");
   } catch (error) {
@@ -80,7 +89,11 @@ export const assignDrawingRequest = async (req, res) => {
 
 export const addDrawingRequestNote = async (req, res) => {
   try {
-    const item = await service.addDrawingRequestNote(req.params.id, req.body.content, req.authUser.id);
+    const item = await service.addDrawingRequestNote(
+      req.params.id,
+      req.body.content,
+      req.authUser.id,
+    );
     if (!item) return res.apiError(404, "Drawing request not found");
     return res.apiSuccess(item, "Internal note added successfully");
   } catch (error) {
@@ -90,7 +103,11 @@ export const addDrawingRequestNote = async (req, res) => {
 
 export const updateDrawingRequestFollowUp = async (req, res) => {
   try {
-    const item = await service.updateDrawingRequestFollowUp(req.params.id, req.body.followUpDate, req.authUser.id);
+    const item = await service.updateDrawingRequestFollowUp(
+      req.params.id,
+      req.body.followUpDate,
+      req.authUser.id,
+    );
     if (!item) return res.apiError(404, "Drawing request not found");
     return res.apiSuccess(item, "Follow-up date updated successfully");
   } catch (error) {
@@ -107,7 +124,10 @@ export const downloadDrawingFile = async (req, res) => {
       ip: req.ip,
       userAgent: req.get("user-agent") || "",
     });
-    res.setHeader("Content-Disposition", `attachment; filename="${result.filename}"`);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${result.filename}"`,
+    );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", result.contentType);
@@ -117,16 +137,20 @@ export const downloadDrawingFile = async (req, res) => {
       }
       const webStream = result.response.body;
       const reader = webStream.getReader();
-      const pump = () => reader.read().then(({ done, value }) => {
-        if (done) return res.end();
-        res.write(Buffer.from(value));
-        return pump();
-      });
+      const pump = () =>
+        reader.read().then(({ done, value }) => {
+          if (done) return res.end();
+          res.write(Buffer.from(value));
+          return pump();
+        });
       return pump();
     }
     return res.end();
   } catch (error) {
-    return res.apiError(error.statusCode || 500, error.message || "Unable to download drawing");
+    return res.apiError(
+      error.statusCode || 500,
+      error.message || "Unable to download drawing",
+    );
   }
 };
 
@@ -136,23 +160,31 @@ export const previewDrawingFile = async (req, res) => {
       requestId: req.params.requestId,
       fileId: req.params.fileId,
     });
-    res.setHeader("Content-Disposition", `inline; filename="${result.filename}"`);
+    res.setHeader(
+      "Content-Disposition",
+      `inline; filename="${result.filename}"`,
+    );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", result.contentType);
     if (result.response.body) {
-      if (typeof result.response.body.pipe === "function") return result.response.body.pipe(res);
+      if (typeof result.response.body.pipe === "function")
+        return result.response.body.pipe(res);
       const reader = result.response.body.getReader();
-      const pump = () => reader.read().then(({ done, value }) => {
-        if (done) return res.end();
-        res.write(Buffer.from(value));
-        return pump();
-      });
+      const pump = () =>
+        reader.read().then(({ done, value }) => {
+          if (done) return res.end();
+          res.write(Buffer.from(value));
+          return pump();
+        });
       return pump();
     }
     return res.end();
   } catch (error) {
-    return res.apiError(error.statusCode || 500, error.message || "Unable to preview drawing");
+    return res.apiError(
+      error.statusCode || 500,
+      error.message || "Unable to preview drawing",
+    );
   }
 };
 

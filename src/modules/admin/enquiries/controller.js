@@ -40,7 +40,12 @@ export const updateEnquiryStatus = async (req, res) => {
     typeof req.body.status === "string" ? req.body.status.trim() : "";
 
   try {
-    const item = await service.updateEnquiryStatus(id, status, req.authUser.id, req.body.remarks);
+    const item = await service.updateEnquiryStatus(
+      id,
+      status,
+      req.authUser.id,
+      req.body.remarks,
+    );
 
     if (!item) {
       return res.apiError(404, "Enquiry not found");
@@ -56,14 +61,22 @@ export const updateEnquiryStatus = async (req, res) => {
 };
 
 export const assignEnquiry = async (req, res) => {
-  const item = await service.assignEnquiry(req.params.id, req.body.assignedTo, req.authUser.id);
+  const item = await service.assignEnquiry(
+    req.params.id,
+    req.body.assignedTo,
+    req.authUser.id,
+  );
   if (!item) return res.apiError(404, "Enquiry not found");
   return res.apiSuccess(item, "Enquiry assigned successfully");
 };
 
 export const addEnquiryNote = async (req, res) => {
   try {
-    const item = await service.addEnquiryNote(req.params.id, req.body.content, req.authUser.id);
+    const item = await service.addEnquiryNote(
+      req.params.id,
+      req.body.content,
+      req.authUser.id,
+    );
     if (!item) return res.apiError(404, "Enquiry not found");
     return res.apiSuccess(item, "Internal note added successfully");
   } catch (error) {
@@ -73,7 +86,11 @@ export const addEnquiryNote = async (req, res) => {
 
 export const updateEnquiryFollowUp = async (req, res) => {
   try {
-    const item = await service.updateEnquiryFollowUp(req.params.id, req.body.followUpDate, req.authUser.id);
+    const item = await service.updateEnquiryFollowUp(
+      req.params.id,
+      req.body.followUpDate,
+      req.authUser.id,
+    );
     if (!item) return res.apiError(404, "Enquiry not found");
     return res.apiSuccess(item, "Follow-up date updated successfully");
   } catch (error) {
@@ -81,4 +98,11 @@ export const updateEnquiryFollowUp = async (req, res) => {
   }
 };
 
-export default { listEnquiries, getEnquiry, updateEnquiryStatus, assignEnquiry, addEnquiryNote, updateEnquiryFollowUp };
+export default {
+  listEnquiries,
+  getEnquiry,
+  updateEnquiryStatus,
+  assignEnquiry,
+  addEnquiryNote,
+  updateEnquiryFollowUp,
+};

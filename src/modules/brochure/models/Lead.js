@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const downloadHistorySchema = new mongoose.Schema(
   {
+    brochureId: { type: String, default: "", trim: true },
+    brochureSlug: { type: String, default: "", trim: true, lowercase: true },
     eventId: {
       type: String,
       default: "",
@@ -62,6 +64,8 @@ const downloadHistorySchema = new mongoose.Schema(
 
 const viewHistorySchema = new mongoose.Schema(
   {
+    brochureId: { type: String, default: "", trim: true },
+    brochureSlug: { type: String, default: "", trim: true, lowercase: true },
     eventId: {
       type: String,
       default: "",

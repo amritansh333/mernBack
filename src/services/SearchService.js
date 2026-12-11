@@ -117,10 +117,33 @@ export const filterProducts = async ({
 
   const products = await Product.find(query)
     .select(legacyProductProjection)
+    .populate("brochureId", "name description isActive")
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(pageLimit)
     .lean();
+
+  const publicProducts = products.map((product) => {
+    const brochure =
+      product.brochureId && typeof product.brochureId === "object"
+        ? product.brochureId
+        : null;
+    const brochureId = brochure
+      ? String(brochure._id)
+      : product.brochureId
+        ? String(product.brochureId)
+        : null;
+    const safeProduct = {
+      ...product,
+      brochureId,
+      brochureInfo:
+        brochure && brochure.isActive !== false
+          ? { name: brochure.name, description: brochure.description || "" }
+          : null,
+      hasBrochure: Boolean(brochure && brochure.isActive !== false),
+    };
+    return safeProduct;
+  });
 
   return {
     filtersApplied: {
@@ -129,7 +152,7 @@ export const filterProducts = async ({
       industry: industry || null,
       search: search || null,
     },
-    products,
+    products: publicProducts,
   };
 };
 

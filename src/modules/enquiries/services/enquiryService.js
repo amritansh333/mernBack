@@ -5,8 +5,13 @@ import env from "../../../config/env.js";
 
 export async function createEnquiry(body, idempotencyKey) {
   const payload = validateEnquiryPayload(body);
-  const duplicateFingerprint = createEnquiryFingerprint(payload, idempotencyKey);
-  const recentWindow = { $gte: new Date(Date.now() - env.duplicateSubmissionWindowMs) };
+  const duplicateFingerprint = createEnquiryFingerprint(
+    payload,
+    idempotencyKey,
+  );
+  const recentWindow = {
+    $gte: new Date(Date.now() - env.duplicateSubmissionWindowMs),
+  };
   const recentDuplicate = await Enquiry.findOne({
     createdAt: recentWindow,
     $or: [
@@ -30,7 +35,8 @@ export async function createEnquiry(body, idempotencyKey) {
 
 function createEnquiryFingerprint(payload, idempotencyKey) {
   if (typeof idempotencyKey === "string" && idempotencyKey.trim()) {
-    return crypto.createHash("sha256")
+    return crypto
+      .createHash("sha256")
       .update(`idempotency:${idempotencyKey.trim()}`)
       .digest("hex");
   }
@@ -40,7 +46,12 @@ function createEnquiryFingerprint(payload, idempotencyKey) {
     fullName: payload.fullName.trim().toLowerCase(),
     company: payload.company.trim().toLowerCase(),
     requirement: payload.requirement.trim().toLowerCase().replace(/\s+/g, " "),
-    products: [...payload.selectedProducts].map((value) => value.trim().toLowerCase()).sort(),
+    products: [...payload.selectedProducts]
+      .map((value) => value.trim().toLowerCase())
+      .sort(),
   };
-  return crypto.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(normalized))
+    .digest("hex");
 }

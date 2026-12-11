@@ -61,7 +61,9 @@ export const uploadAsset = async ({
 
 export const getBrochureFilename = (productName) => {
   if (typeof productName !== "string" || !productName.trim()) {
-    throw new Error("A product name is required to generate a brochure filename");
+    throw new Error(
+      "A product name is required to generate a brochure filename",
+    );
   }
 
   const withoutExtension = productName.trim().replace(/\.pdf$/i, "");
@@ -86,12 +88,23 @@ export const uploadSecureBrochure = async ({ filePath, productName }) => {
   }
 
   const brochureFilename = getBrochureFilename(productName);
+  const expectedPublicId = `${SECURE_BROCHURE_FOLDER}/${brochureFilename}`;
+
+  const existing = await getAuthenticatedRawAsset(expectedPublicId);
+  if (existing.exists) {
+    const error = new Error(
+      `A brochure asset already exists at ${brochureFilename}. Choose a unique brochure name or replace the existing brochure.`,
+    );
+    error.statusCode = 409;
+    throw error;
+  }
+
   const result = await cloudinary.uploader.upload(filePath, {
     folder: SECURE_BROCHURE_FOLDER,
     public_id: brochureFilename,
     resource_type: "raw",
     type: "authenticated",
-    overwrite: true,
+    overwrite: false,
     invalidate: true,
     unique_filename: false,
     use_filename: false,
@@ -99,8 +112,6 @@ export const uploadSecureBrochure = async ({ filePath, productName }) => {
 
   const returnedPublicId =
     typeof result?.public_id === "string" ? result.public_id.trim() : "";
-  const expectedPublicId = `${SECURE_BROCHURE_FOLDER}/${brochureFilename}`;
-
   if (
     !returnedPublicId ||
     returnedPublicId !== expectedPublicId ||
@@ -128,6 +139,62 @@ export const uploadSecureBrochure = async ({ filePath, productName }) => {
   return result;
 };
 
+export const getAuthenticatedRawAsset = async (publicId) => {
+  if (
+    !publicId ||
+    typeof publicId !== "string" ||
+    !publicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) ||
+    publicId.includes("..")
+  ) {
+    throw new Error("Invalid secure brochure public ID");
+  }
+
+  try {
+    const resource = await cloudinary.api.resource(publicId, {
+      resource_type: "raw",
+      type: "authenticated",
+    });
+    return {
+      exists: true,
+      resource,
+      authenticated:
+        resource.resource_type === "raw" &&
+        (!resource.type || resource.type === "authenticated"),
+    };
+  } catch (error) {
+    if (error?.http_code === 404 || error?.error?.http_code === 404) {
+      return { exists: false, resource: null, authenticated: false };
+    }
+    throw error;
+  }
+};
+
+export const renameAuthenticatedRawAsset = async (fromPublicId, toPublicId) => {
+  for (const publicId of [fromPublicId, toPublicId]) {
+    if (
+      !publicId ||
+      typeof publicId !== "string" ||
+      !publicId.startsWith(`${SECURE_BROCHURE_FOLDER}/`) ||
+      publicId.includes("..")
+    ) {
+      throw new Error("Invalid secure brochure public ID");
+    }
+  }
+  if (fromPublicId === toPublicId) {
+    throw new Error(
+      "Cloudinary source and destination public IDs must be different",
+    );
+  }
+
+  return cloudinary.uploader.rename(fromPublicId, toPublicId, {
+    resource_type: "raw",
+    type: "authenticated",
+    to_type: "authenticated",
+    overwrite: false,
+    invalidate: true,
+  });
+};
+
 export const deleteAuthenticatedRawAsset = async (publicId) => {
   if (
     !publicId ||
@@ -149,5 +216,7 @@ export default {
   uploadAsset,
   getBrochureFilename,
   uploadSecureBrochure,
+  getAuthenticatedRawAsset,
+  renameAuthenticatedRawAsset,
   deleteAuthenticatedRawAsset,
 };

@@ -14,13 +14,11 @@ export const listManufacturingCapabilities = async (req, res, next) => {
     const items = await ManufacturingCapability.find({ status: "published" })
       .select("-__v")
       .sort({ displayOrder: 1, publishedAt: -1, createdAt: -1 });
-    res
-      .status(200)
-      .json({
-        success: true,
-        message: "Manufacturing capabilities fetched",
-        data: items.map(serialize),
-      });
+    res.status(200).json({
+      success: true,
+      message: "Manufacturing capabilities fetched",
+      data: items.map(serialize),
+    });
   } catch (error) {
     next(error);
   }
@@ -33,19 +31,15 @@ export const getManufacturingCapability = async (req, res, next) => {
       status: "published",
     }).select("-__v");
     if (!item)
-      return res
-        .status(404)
-        .json({
-          success: false,
-          message: "Manufacturing capability not found",
-        });
-    res
-      .status(200)
-      .json({
-        success: true,
-        message: "Manufacturing capability fetched",
-        data: serialize(item),
+      return res.status(404).json({
+        success: false,
+        message: "Manufacturing capability not found",
       });
+    res.status(200).json({
+      success: true,
+      message: "Manufacturing capability fetched",
+      data: serialize(item),
+    });
   } catch (error) {
     next(error);
   }

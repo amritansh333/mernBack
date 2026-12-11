@@ -3,6 +3,7 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 import Product from "../../../models/Product.js";
+import Brochure from "../../brochures/models/Brochure.js";
 import { getAuthenticatedAssetUrl } from "../../../services/cloudinary/cloudinaryDeliveryService.js";
 import Lead from "../models/Lead.js";
 import OtpSession from "../models/OtpSession.js";
@@ -199,13 +200,11 @@ export const requestOtp = async (req, res) => {
 
   const mobile = normalizeIndianMobile(data.mobileNumber);
   if (!mobile) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Please enter a valid 10-digit Indian mobile number",
-        field: "mobileNumber",
-      });
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid 10-digit Indian mobile number",
+      field: "mobileNumber",
+    });
   }
   data.mobileNumber = mobile;
 
@@ -260,13 +259,11 @@ export const verifyOtp = async (req, res) => {
 
   const mobile = normalizeIndianMobile(data.mobileNumber);
   if (!mobile)
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Please enter a valid mobile number",
-        field: "mobileNumber",
-      });
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid mobile number",
+      field: "mobileNumber",
+    });
 
   const session = await findOtpSessionByRequest({
     otpSessionId: data.otpSessionId,
@@ -349,13 +346,11 @@ export const resendOtp = async (req, res) => {
 
   const mobile = normalizeIndianMobile(data.mobileNumber);
   if (!mobile)
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Please enter a valid mobile number",
-        field: "mobileNumber",
-      });
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid mobile number",
+      field: "mobileNumber",
+    });
 
   const session = await findOtpSessionByRequest({
     otpSessionId: data.otpSessionId,
@@ -392,13 +387,11 @@ export const resendOtp = async (req, res) => {
     // Bulk9 resends the same OTP. Keep the existing expiration to avoid
     // extending the local OTP validity beyond the provider's own OTP window.
     await session.save();
-    return res
-      .status(200)
-      .json({
-        success: true,
-        message: "OTP resent successfully",
-        expiresAt: session.expiresAt,
-      });
+    return res.status(200).json({
+      success: true,
+      message: "OTP resent successfully",
+      expiresAt: session.expiresAt,
+    });
   } catch (providerError) {
     console.error(
       "Bulk9 resend OTP error:",
@@ -428,16 +421,22 @@ export const checkBrochureSession = async (req, res) => {
 
 const getAuthorizedBrochureProduct = async (productSlug) => {
   const product = await Product.findOne({ slug: productSlug })
-    .select("_id slug name brochure")
+    .select("_id slug name brochureId")
     .lean();
 
   if (!product) {
     return { status: 404, message: "Product not found" };
   }
 
-  const brochure = product.brochure;
+  if (!product.brochureId) {
+    return { status: 404, message: "Product brochure not found" };
+  }
+  const brochure = await Brochure.findById(product.brochureId).lean();
   if (!brochure) {
     return { status: 404, message: "Product brochure not found" };
+  }
+  if (!brochure.isActive) {
+    return { status: 404, message: "Product brochure is inactive" };
   }
   if (
     brochure.provider !== "cloudinary" ||
@@ -456,7 +455,14 @@ const getAuthorizedBrochureProduct = async (productSlug) => {
     return { status: 400, message: "Product brochure publicId is missing" };
   }
 
-  return { product, publicId };
+  return {
+    product,
+    publicId,
+    brochure: {
+      id: String(brochure._id),
+      slug: brochure.slug,
+    },
+  };
 };
 
 const parseRangeHeader = (rangeHeader, totalLength) => {
@@ -787,6 +793,8 @@ export const trackBrochureView = async (req, res) => {
         $push: {
           viewHistory: {
             eventId,
+            brochureId: authorized.brochure.id,
+            brochureSlug: authorized.brochure.slug,
             productId: String(authorized.product._id),
             productSlug: authorized.product.slug,
             productName: authorized.product.name,
@@ -975,6 +983,8 @@ export const downloadBrochure = async (req, res) => {
               $push: {
                 downloadHistory: {
                   eventId,
+                  brochureId: authorized.brochure.id,
+                  brochureSlug: authorized.brochure.slug,
                   productId: String(authorized.product._id),
                   productSlug: authorized.product.slug,
                   productName: authorized.product.name,

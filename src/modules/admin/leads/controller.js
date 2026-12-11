@@ -6,7 +6,13 @@ export const listLeads = async (req, res) => {
   const search = req.query.search || req.query.q || "";
   const status = req.query.status || "";
   const activity = req.query.activity || "";
-  const result = await service.listLeads({ page, limit, search, status, activity });
+  const result = await service.listLeads({
+    page,
+    limit,
+    search,
+    status,
+    activity,
+  });
   return res.apiSuccess(result.rows, undefined, result.pagination);
 };
 

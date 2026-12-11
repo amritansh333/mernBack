@@ -5,17 +5,25 @@ import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import path from "path";
 
-export const ALLOWED_EXTENSIONS = new Set([".pdf", ".png", ".jpg", ".jpeg", ".docx"]);
+export const ALLOWED_EXTENSIONS = new Set([
+  ".pdf",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".docx",
+]);
 
 const types = {
   ".pdf": "application/pdf",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
-  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
-const startsWithPdf = (buffer) => buffer.subarray(0, 1024).toString("latin1").includes("%PDF-");
+const startsWithPdf = (buffer) =>
+  buffer.subarray(0, 1024).toString("latin1").includes("%PDF-");
 
 export async function validateDrawingFile(file) {
   if (!file) throw createError("Invalid upload", 400);
@@ -27,14 +35,20 @@ export async function validateDrawingFile(file) {
         ? await fs.readFile(file.path)
         : null;
   if (!Buffer.isBuffer(buffer)) throw createError("Invalid upload", 400);
-  if (buffer.length === 0) throw createError("Empty files are not allowed", 400);
+  if (buffer.length === 0)
+    throw createError("Empty files are not allowed", 400);
 
   const originalName = path.basename(String(file.originalname || "").trim());
-  if (!originalName || originalName.includes("\0") || originalName !== file.originalname) {
+  if (
+    !originalName ||
+    originalName.includes("\0") ||
+    originalName !== file.originalname
+  ) {
     throw createError("Invalid file name", 400);
   }
   const extension = path.extname(originalName).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(extension)) throw createError(`Unsupported file type: ${originalName}`, 415);
+  if (!ALLOWED_EXTENSIONS.has(extension))
+    throw createError(`Unsupported file type: ${originalName}`, 415);
 
   const checksum = crypto.createHash("sha256").update(buffer).digest("hex");
   let detectedMimeType;
@@ -42,22 +56,39 @@ export async function validateDrawingFile(file) {
   if (extension === ".pdf") {
     if (!startsWithPdf(buffer)) throw createError("Malformed PDF file", 415);
     try {
-      const document = await PDFDocument.load(buffer, { updateMetadata: false, ignoreEncryption: false });
+      const document = await PDFDocument.load(buffer, {
+        updateMetadata: false,
+        ignoreEncryption: false,
+      });
       if (document.isEncrypted) throw new Error("encrypted");
       if (document.getPageCount() < 1) throw new Error("no-pages");
     } catch {
       throw createError("Malformed or encrypted PDF file", 415);
     }
     detectedMimeType = types[extension];
-  } else if (extension === ".png" || extension === ".jpg" || extension === ".jpeg") {
-    const pngSignature = bufferStarts(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  } else if (
+    extension === ".png" ||
+    extension === ".jpg" ||
+    extension === ".jpeg"
+  ) {
+    const pngSignature = bufferStarts(
+      buffer,
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    );
     const jpegSignature = hasValidJpegSignature(buffer);
-    if (extension === ".png" && !pngSignature) throw createError("Malformed PNG file", 415);
-    if ((extension === ".jpg" || extension === ".jpeg") && !jpegSignature) throw createError("Malformed JPEG file", 415);
+    if (extension === ".png" && !pngSignature)
+      throw createError("Malformed PNG file", 415);
+    if ((extension === ".jpg" || extension === ".jpeg") && !jpegSignature)
+      throw createError("Malformed JPEG file", 415);
     try {
       const metadata = await sharp(buffer).metadata();
-      if (extension === ".png" && metadata.format !== "png") throw new Error("format mismatch");
-      if ((extension === ".jpg" || extension === ".jpeg") && metadata.format !== "jpeg") throw new Error("format mismatch");
+      if (extension === ".png" && metadata.format !== "png")
+        throw new Error("format mismatch");
+      if (
+        (extension === ".jpg" || extension === ".jpeg") &&
+        metadata.format !== "jpeg"
+      )
+        throw new Error("format mismatch");
       await sharp(buffer)
         .rotate()
         .timeout({ seconds: 30 })
@@ -88,7 +119,8 @@ function bufferStarts(buffer, bytes) {
 }
 
 function hasValidJpegSignature(buffer) {
-  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return false;
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8)
+    return false;
 
   const endMarkerOffset = buffer.lastIndexOf(Buffer.from([0xff, 0xd9]));
   return endMarkerOffset >= 2;
@@ -103,7 +135,8 @@ async function validateDocx(buffer) {
   }
 
   const entries = Object.values(zip.files);
-  if (entries.length < 3 || entries.length > 1000) throw createError("Invalid DOCX structure", 415);
+  if (entries.length < 3 || entries.length > 1000)
+    throw createError("Invalid DOCX structure", 415);
   if (!zip.file("[Content_Types].xml") || !zip.file("word/document.xml")) {
     throw createError("Invalid DOCX OOXML structure", 415);
   }
@@ -111,13 +144,23 @@ async function validateDocx(buffer) {
   let uncompressedSize = 0;
   for (const entry of entries) {
     if (entry.dir) continue;
-    if (entry.name.startsWith("/") || entry.name.includes("..") ||
-        entry.name.includes("\\") || entry.name.includes("\0")) {
+    if (
+      entry.name.startsWith("/") ||
+      entry.name.includes("..") ||
+      entry.name.includes("\\") ||
+      entry.name.includes("\0")
+    ) {
       throw createError("Unsafe DOCX archive path", 415);
     }
     const lowerName = entry.name.toLowerCase();
-    if (lowerName.endsWith(".exe") || lowerName.endsWith(".dll") || lowerName.endsWith(".js") ||
-        lowerName.endsWith(".hta") || lowerName.endsWith(".vbs") || lowerName.includes("vba")) {
+    if (
+      lowerName.endsWith(".exe") ||
+      lowerName.endsWith(".dll") ||
+      lowerName.endsWith(".js") ||
+      lowerName.endsWith(".hta") ||
+      lowerName.endsWith(".vbs") ||
+      lowerName.includes("vba")
+    ) {
       throw createError("Prohibited executable content in DOCX", 415);
     }
     const entryBuffer = await entry.async("uint8array");
@@ -126,7 +169,8 @@ async function validateDocx(buffer) {
       throw createError("DOCX uncompressed size limit exceeded", 413);
     }
   }
-  if (uncompressedSize > 150 * 1024 * 1024) throw createError("DOCX uncompressed size limit exceeded", 413);
+  if (uncompressedSize > 150 * 1024 * 1024)
+    throw createError("DOCX uncompressed size limit exceeded", 413);
   if (buffer.length > 0 && uncompressedSize / buffer.length > 100) {
     throw createError("Possible DOCX compression bomb", 415);
   }

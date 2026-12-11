@@ -43,7 +43,11 @@ export const listEnquiries = async ({
   if (normalizedStatus && ALLOWED_STATUSES.includes(normalizedStatus)) {
     filter.status = normalizedStatus;
   }
-  if (customer) filter.$or = [...(filter.$or || []), { fullName: { $regex: customer, $options: "i" } }];
+  if (customer)
+    filter.$or = [
+      ...(filter.$or || []),
+      { fullName: { $regex: customer, $options: "i" } },
+    ];
   if (company) filter.company = { $regex: company, $options: "i" };
   if (assignedTo) filter.assignedTo = assignedTo;
   if (from || to) {
@@ -53,9 +57,23 @@ export const listEnquiries = async ({
   }
 
   const skip = Math.max(0, page - 1) * limit;
-  const sortField = ["createdAt", "updatedAt", "fullName", "company", "email", "status"].includes(sortBy) ? sortBy : "createdAt";
+  const sortField = [
+    "createdAt",
+    "updatedAt",
+    "fullName",
+    "company",
+    "email",
+    "status",
+  ].includes(sortBy)
+    ? sortBy
+    : "createdAt";
   const [rowsRaw, total] = await Promise.all([
-    Enquiry.find(filter).populate("assignedTo", "name email role").sort({ [sortField]: sortOrder === "asc" ? 1 : -1 }).skip(skip).limit(limit).lean(),
+    Enquiry.find(filter)
+      .populate("assignedTo", "name email role")
+      .sort({ [sortField]: sortOrder === "asc" ? 1 : -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Enquiry.countDocuments(filter),
   ]);
 
@@ -83,7 +101,12 @@ export const getEnquiry = async (id) => {
     : null;
 };
 
-export const updateEnquiryStatus = async (id, status, adminId, remarks = "") => {
+export const updateEnquiryStatus = async (
+  id,
+  status,
+  adminId,
+  remarks = "",
+) => {
   const normalizedStatus = typeof status === "string" ? status.trim() : "";
 
   if (!ALLOWED_STATUSES.includes(normalizedStatus)) {
@@ -117,7 +140,10 @@ export const assignEnquiry = async (id, assignedTo, adminId) => {
   const item = await Enquiry.findById(id);
   if (!item) return null;
   if (assignedTo) {
-    const user = await User.findOne({ _id: assignedTo, status: "Active" }).lean();
+    const user = await User.findOne({
+      _id: assignedTo,
+      status: "Active",
+    }).lean();
     if (!user) {
       const error = new Error("Assigned employee is invalid or inactive");
       error.statusCode = 422;
@@ -137,14 +163,24 @@ export const assignEnquiry = async (id, assignedTo, adminId) => {
 };
 
 export const addEnquiryNote = async (id, content, adminId) => {
-  if (typeof content !== "string" || content.trim().length < 1 || content.trim().length > 3000) {
-    const error = new Error("Internal note must be between 1 and 3000 characters");
+  if (
+    typeof content !== "string" ||
+    content.trim().length < 1 ||
+    content.trim().length > 3000
+  ) {
+    const error = new Error(
+      "Internal note must be between 1 and 3000 characters",
+    );
     error.statusCode = 422;
     throw error;
   }
   const item = await Enquiry.findById(id);
   if (!item) return null;
-  item.internalNotes.push({ content: content.trim(), createdBy: adminId, createdAt: new Date() });
+  item.internalNotes.push({
+    content: content.trim(),
+    createdBy: adminId,
+    createdAt: new Date(),
+  });
   await item.save();
   await writeAuditLog({
     adminId,
