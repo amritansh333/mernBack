@@ -4,6 +4,7 @@ const downloadHistorySchema = new mongoose.Schema(
   {
     brochureId: { type: String, default: "", trim: true },
     brochureSlug: { type: String, default: "", trim: true, lowercase: true },
+    brochureName: { type: String, default: "", trim: true },
     eventId: {
       type: String,
       default: "",
@@ -12,20 +13,20 @@ const downloadHistorySchema = new mongoose.Schema(
 
     productId: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
     productSlug: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       lowercase: true,
     },
 
     productName: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
@@ -74,20 +75,26 @@ const viewHistorySchema = new mongoose.Schema(
 
     productId: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
     productSlug: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       lowercase: true,
     },
 
     productName: {
       type: String,
-      required: true,
+      default: "",
+      trim: true,
+    },
+
+    brochureName: {
+      type: String,
+      default: "",
       trim: true,
     },
 
@@ -164,20 +171,52 @@ const leadSchema = new mongoose.Schema(
 
     productId: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
     productSlug: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       lowercase: true,
     },
 
     productName: {
       type: String,
-      required: true,
+      default: "",
+      trim: true,
+    },
+
+    sourceType: {
+      type: String,
+      enum: ["product", "resources"],
+      default: "product",
+      trim: true,
+    },
+
+    sourcePage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    brochureId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    brochureSlug: {
+      type: String,
+      default: "",
+      trim: true,
+      lowercase: true,
+    },
+
+    brochureName: {
+      type: String,
+      default: "",
       trim: true,
     },
 

@@ -13,6 +13,8 @@ import {
   getBrochureFilename,
   renameAuthenticatedRawAsset,
   uploadSecureBrochure,
+  uploadBrochurePreview,
+  deleteBrochurePreview,
 } from "../../../services/cloudinary/cloudinaryUploadService.js";
 import logger from "../../../config/logger.js";
 
@@ -203,8 +205,20 @@ export const createBrochure = async (body, file) => {
   }
 
   let uploaded;
+  let preview = null;
   try {
     uploaded = await uploadPdf(file, name);
+    preview = await uploadBrochurePreview({
+      filePath: file.path,
+      brochureName: name,
+      brochureSlug: slug,
+    }).catch((previewError) => {
+      logger.warn(
+        { err: previewError, brochureName: name },
+        "Brochure preview generation failed; the card will use the fallback",
+      );
+      return null;
+    });
   } finally {
     await removeTemporaryFile(file);
   }
@@ -222,6 +236,8 @@ export const createBrochure = async (body, file) => {
       bytes: uploaded.bytes,
       uploadedAt: new Date(),
       sha256: uploaded.sha256,
+      previewPublicId: preview?.publicId || "",
+      previewUrl: preview?.previewUrl || "",
       isActive:
         body.isActive === undefined
           ? true
@@ -230,6 +246,9 @@ export const createBrochure = async (body, file) => {
     return serializeBrochure(doc);
   } catch (error) {
     await deleteAuthenticatedRawAsset(uploaded.publicId).catch(() => {});
+    if (preview?.publicId) {
+      await deleteBrochurePreview(preview.publicId).catch(() => {});
+    }
     throw error;
   }
 };
@@ -350,6 +369,7 @@ export const replaceBrochure = async (id, file) => {
   let backupPublicId = null;
   const oldPublicId = doc.publicId;
   let uploaded;
+  let preview = null;
   try {
     if (oldPublicId && oldPublicId !== canonicalPublicId) {
       const oldAsset = await getAuthenticatedRawAsset(oldPublicId);
@@ -364,6 +384,17 @@ export const replaceBrochure = async (id, file) => {
 
     try {
       uploaded = await uploadPdf(file, doc.name);
+      preview = await uploadBrochurePreview({
+        filePath: file.path,
+        brochureName: doc.name,
+        brochureSlug: doc.slug,
+      }).catch((previewError) => {
+        logger.warn(
+          { err: previewError, brochureId: String(doc._id) },
+          "Replaced brochure preview generation failed; the card will use the fallback",
+        );
+        return null;
+      });
     } catch (error) {
       if (backupPublicId) {
         await renameAuthenticatedRawAsset(backupPublicId, oldPublicId).catch(
@@ -386,6 +417,12 @@ export const replaceBrochure = async (id, file) => {
 
   await removeTemporaryFile(file);
   try {
+    const previewPatch = preview
+      ? {
+          previewPublicId: preview.publicId,
+          previewUrl: preview.previewUrl,
+        }
+      : {};
     const updated = await repository.updateById(id, {
       $set: {
         publicId: uploaded.publicId,
@@ -396,6 +433,7 @@ export const replaceBrochure = async (id, file) => {
         bytes: uploaded.bytes,
         sha256: uploaded.sha256,
         uploadedAt: new Date(),
+        ...previewPatch,
       },
       $push: {
         replacementHistory: {
@@ -412,6 +450,18 @@ export const replaceBrochure = async (id, file) => {
         logger.warn(
           { err: error, brochureId: String(doc._id) },
           "Replaced brochure backup asset could not be deleted; original asset remains available for manual cleanup",
+        );
+      });
+    }
+    if (
+      preview?.publicId &&
+      doc.previewPublicId &&
+      doc.previewPublicId !== preview.publicId
+    ) {
+      await deleteBrochurePreview(doc.previewPublicId).catch((error) => {
+        logger.warn(
+          { err: error, brochureId: String(doc._id) },
+          "Old brochure preview could not be deleted",
         );
       });
     }
@@ -464,6 +514,9 @@ export const deleteBrochure = async (id) => {
       { statusCode: 409 },
     );
   await repository.deleteById(id);
+  if (doc.previewPublicId) {
+    await deleteBrochurePreview(doc.previewPublicId).catch(() => {});
+  }
   await deleteAuthenticatedRawAsset(doc.publicId).catch((error) => {
     error.statusCode = 502;
     throw error;

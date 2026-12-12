@@ -416,7 +416,99 @@ export const checkBrochureSession = async (req, res) => {
     leadId: String(session.lead._id),
     submissionId: session.lead.submissionId || null,
     productSlug: session.lead.productSlug,
+    sourceType: session.lead.sourceType || "product",
+    sourcePage: session.lead.sourcePage || "",
+    brochureId: session.lead.brochureId || null,
+    brochureSlug: session.lead.brochureSlug || null,
+    brochureName: session.lead.brochureName || null,
   });
+};
+
+const getAuthorizedBrochureBySlug = async (brochureSlug) => {
+  const slug = String(brochureSlug || "")
+    .trim()
+    .toLowerCase();
+  if (!slug) return { status: 400, message: "Brochure slug is required" };
+  const brochure = await Brochure.findOne({ slug }).lean();
+  if (!brochure) return { status: 404, message: "Brochure not found" };
+  if (!brochure.isActive)
+    return { status: 404, message: "Brochure is inactive" };
+  if (
+    brochure.provider !== "cloudinary" ||
+    brochure.resourceType !== "raw" ||
+    brochure.deliveryType !== "authenticated" ||
+    !brochure.publicId
+  ) {
+    return { status: 400, message: "Brochure configuration is invalid" };
+  }
+  return {
+    brochure: {
+      id: String(brochure._id),
+      slug: brochure.slug,
+      name: brochure.name,
+    },
+    publicId: brochure.publicId,
+  };
+};
+
+export const viewBrochureBySlug = async (req, res) => {
+  const authorized = await getAuthorizedBrochureBySlug(req.params.brochureSlug);
+  if (authorized.status) {
+    return res
+      .status(authorized.status)
+      .json({ success: false, message: authorized.message });
+  }
+  let signedUrl;
+  try {
+    signedUrl = getAuthenticatedAssetUrl({
+      publicId: authorized.publicId,
+      resourceType: "raw",
+      expiresInSeconds: 300,
+    });
+  } catch {
+    return res
+      .status(500)
+      .json({ success: false, message: "Brochure viewing is unavailable" });
+  }
+  const controller = new AbortController();
+  let upstream;
+  try {
+    upstream = await fetch(signedUrl, {
+      method: "GET",
+      signal: controller.signal,
+      redirect: "follow",
+      headers: req.get("Range") ? { Range: req.get("Range") } : {},
+    });
+  } catch {
+    return res
+      .status(502)
+      .json({ success: false, message: "Brochure viewing is unavailable" });
+  }
+  if (!upstream.ok) {
+    return res.status(upstream.status === 404 ? 404 : 502).json({
+      success: false,
+      message:
+        upstream.status === 404
+          ? "Brochure file not found"
+          : "Brochure viewing is unavailable",
+    });
+  }
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `inline; filename="${authorized.brochure.slug}-brochure.pdf"`,
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Accept-Ranges", "bytes");
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) res.setHeader("Content-Length", contentLength);
+  if (upstream.status === 206) {
+    const contentRange = upstream.headers.get("content-range");
+    if (contentRange) res.setHeader("Content-Range", contentRange);
+    res.status(206);
+  }
+  return Readable.fromWeb(upstream.body).pipe(res);
 };
 
 const getAuthorizedBrochureProduct = async (productSlug) => {
@@ -755,6 +847,178 @@ export const viewBrochure = async (req, res) => {
       controller.abort();
     }
   }
+};
+
+export const trackBrochureViewBySlug = async (req, res) => {
+  const authorized = await getAuthorizedBrochureBySlug(req.params.brochureSlug);
+  if (authorized.status) {
+    return res
+      .status(authorized.status)
+      .json({ success: false, message: authorized.message });
+  }
+  const eventId =
+    (typeof req.body?.eventId === "string" && req.body.eventId.trim()) ||
+    req.get("X-Brochure-Event-Id")?.trim() ||
+    randomUUID();
+  if (eventId.length > 128) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid view event ID" });
+  }
+  const viewedAt = new Date();
+  const lead = req.brochureLead;
+  const updated = await Lead.updateOne(
+    { _id: lead._id, "viewHistory.eventId": { $ne: eventId } },
+    {
+      $inc: { viewCount: 1 },
+      $set: { lastViewedAt: viewedAt },
+      $push: {
+        viewHistory: {
+          eventId,
+          brochureId: authorized.brochure.id,
+          brochureSlug: authorized.brochure.slug,
+          brochureName: authorized.brochure.name,
+          productId: "",
+          productSlug: "",
+          productName: "",
+          viewedAt,
+          sessionId: req.brochureSessionId,
+          ip: req.ip || "",
+          userAgent: req.get("User-Agent") || "",
+        },
+      },
+    },
+    { runValidators: true },
+  );
+  return res.status(200).json({
+    success: true,
+    recorded: updated.modifiedCount === 1,
+    eventId,
+  });
+};
+
+export const downloadBrochureBySlug = async (req, res) => {
+  const authorized = await getAuthorizedBrochureBySlug(req.params.brochureSlug);
+  if (authorized.status) {
+    return res
+      .status(authorized.status)
+      .json({ success: false, message: authorized.message });
+  }
+  let signedUrl;
+  try {
+    signedUrl = getAuthenticatedAssetUrl({
+      publicId: authorized.publicId,
+      resourceType: "raw",
+      expiresInSeconds: 300,
+    });
+  } catch {
+    return res
+      .status(500)
+      .json({ success: false, message: "Brochure download is unavailable" });
+  }
+  let upstream;
+  try {
+    upstream = await fetch(signedUrl, {
+      signal: AbortSignal.timeout(30000),
+      redirect: "follow",
+    });
+  } catch {
+    return res
+      .status(502)
+      .json({ success: false, message: "Brochure download is unavailable" });
+  }
+  if (!upstream.ok) {
+    return res.status(upstream.status === 404 ? 404 : 502).json({
+      success: false,
+      message:
+        upstream.status === 404
+          ? "Brochure file not found"
+          : "Brochure download is unavailable",
+    });
+  }
+
+  const eventId =
+    req.get("X-Brochure-Event-Id")?.trim() ||
+    req.get("Idempotency-Key")?.trim() ||
+    randomUUID();
+  if (eventId.length > 128) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid download event ID" });
+  }
+  const downloadedAt = new Date();
+  const lead = req.brochureLead;
+  await Lead.updateOne(
+    { _id: lead._id, "downloadHistory.eventId": { $ne: eventId } },
+    {
+      $push: {
+        downloadHistory: {
+          eventId,
+          brochureId: authorized.brochure.id,
+          brochureSlug: authorized.brochure.slug,
+          brochureName: authorized.brochure.name,
+          productId: "",
+          productSlug: "",
+          productName: "",
+          downloadedAt,
+          sessionId: req.brochureSessionId,
+          status: "initiated",
+          ip: req.ip || "",
+          userAgent: req.get("User-Agent") || "",
+        },
+      },
+    },
+    { runValidators: true },
+  );
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="${authorized.brochure.slug}-brochure.pdf"`,
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) res.setHeader("Content-Length", contentLength);
+
+  let trackingFinished = false;
+  const completeDownload = () => {
+    if (trackingFinished) return;
+    trackingFinished = true;
+    void Lead.updateOne(
+      {
+        _id: lead._id,
+        downloadHistory: { $elemMatch: { eventId, status: "initiated" } },
+      },
+      {
+        $inc: { downloadCount: 1 },
+        $set: {
+          lastDownloadedAt: new Date(),
+          "downloadHistory.$.status": "completed",
+          "downloadHistory.$.downloadedAt": new Date(),
+        },
+      },
+      { runValidators: true },
+    ).catch(() => {});
+  };
+  res.once("finish", completeDownload);
+  res.once("close", () => {
+    if (!res.writableFinished) {
+      void Lead.updateOne(
+        {
+          _id: lead._id,
+          downloadHistory: { $elemMatch: { eventId, status: "initiated" } },
+        },
+        {
+          $set: {
+            "downloadHistory.$.status": "failed",
+            "downloadHistory.$.downloadedAt": new Date(),
+          },
+        },
+        { runValidators: true },
+      ).catch(() => {});
+    }
+  });
+  return Readable.fromWeb(upstream.body).pipe(res);
 };
 
 export const trackBrochureView = async (req, res) => {

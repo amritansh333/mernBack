@@ -12,6 +12,7 @@ export const serializeBrochure = (doc, associatedProductCount = 0) => {
     isActive: doc.isActive !== false,
     associatedProductCount,
     replacementHistory: doc.replacementHistory || [],
+    previewUrl: doc.previewUrl || "",
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };

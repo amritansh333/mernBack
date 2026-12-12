@@ -12,7 +12,8 @@
     "migrate:lead-submission-id": "node scripts/migrations/009-backfill-lead-submission-id.js",
     "reconcile:stale-downloads": "node scripts/reconcile-stale-brochure-downloads.js",
     "migrate:central-brochures": "node scripts/migrate-central-brochures.js",
-    "repair:pcclear-brochure": "node scripts/repair-pcclear-brochure.js"
+    "repair:pcclear-brochure": "node scripts/repair-pcclear-brochure.js",
+    "enhance:brochure-resources": "node scripts/enhance-brochure-descriptions-and-previews.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

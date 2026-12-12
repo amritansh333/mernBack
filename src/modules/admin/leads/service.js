@@ -12,6 +12,7 @@ const buildLeadFilter = ({ search = "", status = "", activity = "" } = {}) => {
       { companyName: { $regex: q, $options: "i" } },
       { mobileNumber: { $regex: q, $options: "i" } },
       { productName: { $regex: q, $options: "i" } },
+      { brochureName: { $regex: q, $options: "i" } },
     ];
   }
 
@@ -75,7 +76,13 @@ export const listLeads = async ({
         .filter((eventId) => typeof eventId === "string" && eventId),
     );
     const groupedDownloads = completedDownloads.reduce((groups, event) => {
-      const key = event.productSlug || event.productName || "unknown";
+      const isResourcesEvent =
+        lead.sourceType === "resources" ||
+        (!event.productSlug && event.brochureSlug);
+      const key =
+        (isResourcesEvent
+          ? event.brochureSlug || event.brochureName
+          : event.productSlug || event.productName) || "unknown";
       if (
         event.eventId &&
         Array.from(groups.values()).some(
@@ -93,6 +100,10 @@ export const listLeads = async ({
           productSlug: event.productSlug || "",
           productName:
             event.productName || event.productSlug || "Unknown brochure",
+          brochureId: event.brochureId || "",
+          brochureSlug: event.brochureSlug || "",
+          brochureName:
+            event.brochureName || event.brochureSlug || "Unknown brochure",
           downloadCount: 1,
           downloadedAt: event.downloadedAt,
           eventId: event.eventId || "",

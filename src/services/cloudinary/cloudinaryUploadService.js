@@ -212,6 +212,85 @@ export const deleteAuthenticatedRawAsset = async (publicId) => {
   });
 };
 
+export const uploadBrochurePreview = async ({
+  filePath,
+  brochureName,
+  brochureSlug,
+}) => {
+  if (!filePath || typeof filePath !== "string") {
+    throw new Error("filePath is required for brochure preview upload");
+  }
+  if (!brochureName || typeof brochureName !== "string") {
+    throw new Error("brochureName is required for brochure preview upload");
+  }
+
+  const normalized = brochureName
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (!normalized) {
+    throw new Error("Brochure name does not contain a valid preview name");
+  }
+  const slug = String(brochureSlug || normalized)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (!slug) {
+    throw new Error("Brochure slug does not contain a valid preview name");
+  }
+  const publicId = `polyrib/brochure-previews/${slug}`;
+  const result = await cloudinary.uploader.upload(filePath, {
+    folder: "polyrib/brochure-previews",
+    public_id: slug,
+    resource_type: "image",
+    type: "upload",
+    format: "jpg",
+    page: "1",
+    pages: "1",
+    overwrite: true,
+    invalidate: true,
+    unique_filename: false,
+    use_filename: false,
+  });
+
+  const returnedPublicId =
+    typeof result?.public_id === "string" ? result.public_id.trim() : "";
+  if (!returnedPublicId || result.resource_type !== "image") {
+    throw new Error("Cloudinary did not create a brochure preview image");
+  }
+
+  const previewUrl = cloudinary.url(returnedPublicId, {
+    resource_type: "image",
+    type: "upload",
+    secure: true,
+    format: "jpg",
+    transformation: [
+      { width: 1200, crop: "limit" },
+      { quality: "auto", fetch_format: "auto" },
+    ],
+  });
+
+  return { publicId: returnedPublicId, previewUrl };
+};
+
+export const deleteBrochurePreview = async (publicId) => {
+  if (
+    !publicId ||
+    typeof publicId !== "string" ||
+    !publicId.startsWith("polyrib/brochure-previews/")
+  ) {
+    return;
+  }
+  return cloudinary.uploader.destroy(publicId, {
+    resource_type: "image",
+    type: "upload",
+    invalidate: true,
+  });
+};
+
 export default {
   uploadAsset,
   getBrochureFilename,

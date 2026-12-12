@@ -49,6 +49,8 @@ const brochureSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     replacementHistory: { type: [replacementHistorySchema], default: [] },
     sha256: { type: String, trim: true, default: "" },
+    previewPublicId: { type: String, trim: true, default: "" },
+    previewUrl: { type: String, trim: true, default: "" },
   },
   { timestamps: true },
 );

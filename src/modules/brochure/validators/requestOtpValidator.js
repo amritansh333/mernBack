@@ -8,9 +8,6 @@ const fields = [
   "lastName",
   "email",
   "mobileNumber",
-  "productId",
-  "productSlug",
-  "productName",
   "currentRoute",
 ];
 
@@ -36,7 +33,17 @@ export const validateRequestOtpBody = (body = {}) => {
   }
 
   data.email = data.email.toLowerCase();
-  data.productSlug = data.productSlug.toLowerCase();
+  data.sourceType =
+    normalizeString(body.sourceType).toLowerCase() === "resources"
+      ? "resources"
+      : "product";
+  data.sourcePage = normalizeString(body.sourcePage);
+  data.brochureId = normalizeString(body.brochureId);
+  data.brochureSlug = normalizeString(body.brochureSlug).toLowerCase();
+  data.brochureName = normalizeString(body.brochureName);
+  data.productId = normalizeString(body.productId);
+  data.productSlug = normalizeString(body.productSlug).toLowerCase();
+  data.productName = normalizeString(body.productName);
 
   if (!emailPattern.test(data.email)) {
     return {
@@ -54,6 +61,49 @@ export const validateRequestOtpBody = (body = {}) => {
         message: "Please enter a valid mobile number",
       },
     };
+  }
+
+  if (data.sourceType === "resources") {
+    if (!data.sourcePage) data.sourcePage = "/resources";
+    if (data.sourcePage !== "/resources") {
+      return {
+        error: {
+          field: "sourcePage",
+          message: "sourcePage must be /resources",
+        },
+      };
+    }
+    if (
+      !data.brochureId ||
+      !data.brochureSlug ||
+      !data.brochureName ||
+      !productSlugPattern.test(data.brochureSlug)
+    ) {
+      return {
+        error: {
+          field: "brochureSlug",
+          message: "Valid resource brochure attribution is required",
+        },
+      };
+    }
+    data.currentRoute = "/resources";
+    data.productId = "";
+    data.productSlug = "";
+    data.productName = "";
+  } else {
+    if (
+      !data.productId ||
+      !data.productSlug ||
+      !data.productName ||
+      !productSlugPattern.test(data.productSlug)
+    ) {
+      return {
+        error: {
+          field: "productSlug",
+          message: "Valid product attribution is required",
+        },
+      };
+    }
   }
 
   return { data };
