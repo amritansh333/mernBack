@@ -27,6 +27,7 @@ import materialRoutes from "./routes/materialRoutes.js";
 import blogRoutes from "./modules/blog/routes.js";
 import newsEventsRoutes from "./modules/newsEvents/routes.js";
 import manufacturingCapabilityRoutes from "./routes/manufacturingCapabilityRoutes.js";
+import seoRoutes from "./routes/seoRoutes.js";
 
 import enquiryRoutes from "./modules/enquiries/routes/enquiryRoutes.js";
 import drawingRequestRoutes from "./modules/drawingRequests/routes/drawingRequestRoutes.js";
@@ -133,6 +134,7 @@ app.use("/api/industries", industryRoutes);
 app.use("/api/materials", materialRoutes);
 app.use("/api/blog", blogRoutes);
 app.use("/api/manufacturing-capabilities", manufacturingCapabilityRoutes);
+app.use("/api/seo", seoRoutes);
 
 // News & Events public endpoints
 // Mount the same module under /api/news and /api/events and set a default type via small middleware
