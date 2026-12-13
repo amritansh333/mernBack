@@ -23,6 +23,20 @@ const toList = (value) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
+const normalizePublicUrl = (value) => {
+  const normalized = (value || "").trim().replace(/\/+$/, "");
+  if (!normalized) return "";
+  try {
+    const url = new URL(normalized);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      return "";
+    }
+    return `${url.protocol}//${url.host}${url.pathname === "/" ? "" : url.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return "";
+  }
+};
+
 const validateRequiredEnv = (required) => {
   const missing = required.filter((key) => !process.env[key]);
 
@@ -40,6 +54,25 @@ const required = [
   "MONGO_URI",
   ...(isProduction ? ["BROCHURE_JWT_SECRET"] : []),
 ];
+
+const publicSiteUrl = normalizePublicUrl(getEnv("PUBLIC_SITE_URL"));
+const configuredStagingMode = toBoolean(getEnv("SEO_STAGING_MODE"), !isProduction);
+const configuredIndexingEnabled = toBoolean(getEnv("SEO_INDEXING_ENABLED"), false);
+const effectiveIndexingEnabled =
+  !configuredStagingMode && configuredIndexingEnabled && Boolean(publicSiteUrl);
+const configuredSitemapEnabled = toBoolean(getEnv("SITEMAP_ENABLED"), false);
+const effectiveSitemapEnabled =
+  effectiveIndexingEnabled && configuredSitemapEnabled && Boolean(publicSiteUrl);
+
+if (
+  !configuredStagingMode &&
+  configuredIndexingEnabled &&
+  !publicSiteUrl
+) {
+  throw new Error(
+    "PUBLIC_SITE_URL must be a valid absolute HTTP/HTTPS URL when production SEO indexing is enabled",
+  );
+}
 
 const corsOrigins = toList(
   getEnv("CORS_ORIGINS") || getEnv("FRONTEND_URL") || getEnv("CLIENT_URL"),
@@ -62,6 +95,12 @@ const env = Object.freeze({
   mongoUri: getEnv("MONGO_URI"),
 
   baseUrl: getEnv("BASE_URL"),
+  publicSiteUrl,
+  seoIndexingEnabled: effectiveIndexingEnabled,
+  seoStagingMode: configuredStagingMode || !effectiveIndexingEnabled,
+  sitemapEnabled: effectiveSitemapEnabled,
+  sitemapCacheSeconds: toNumber(getEnv("SITEMAP_CACHE_SECONDS"), 3600),
+  siteName: getEnv("SITE_NAME", "Khanna Polyrib Pvt. Ltd."),
 
   corsOrigins,
 
