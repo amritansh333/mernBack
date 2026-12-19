@@ -5,6 +5,10 @@ import {
   serializeList,
 } from "./serializer.js";
 import { validatePagination } from "./validator.js";
+import {
+  moveEntityImages,
+  deleteEntityImages,
+} from "../../../services/images/entityImageService.js";
 
 const buildQueryFromReq = (req) => {
   const q = {};
@@ -54,6 +58,10 @@ export const createCategory = async (payload) => {
 };
 
 export const updateCategory = async (id, payload) => {
+  const current = await repo.findById(id);
+  delete payload.images;
+  delete payload.primaryImageId;
+  const oldSlug = current?.slug;
   if (payload.slug) {
     const existing = await repo.findOne({
       slug: payload.slug,
@@ -61,14 +69,32 @@ export const updateCategory = async (id, payload) => {
     });
     if (existing) throw { status: 400, message: "Duplicate slug" };
   }
-  const updated = await repo.updateById(id, payload);
-  if (!updated) throw { status: 404, message: "Category not found" };
+  if (payload.slug && oldSlug && payload.slug !== oldSlug)
+    await moveEntityImages("categories", oldSlug, payload.slug);
+  let updated;
+  try {
+    updated = await repo.updateById(id, payload);
+  } catch (error) {
+    if (payload.slug && oldSlug && payload.slug !== oldSlug)
+      await moveEntityImages("categories", payload.slug, oldSlug).catch(
+        () => {},
+      );
+    throw error;
+  }
+  if (!updated) {
+    if (payload.slug && oldSlug && payload.slug !== oldSlug)
+      await moveEntityImages("categories", payload.slug, oldSlug).catch(
+        () => {},
+      );
+    throw { status: 404, message: "Category not found" };
+  }
   return serializeCategory(updated);
 };
 
 export const deleteCategory = async (id) => {
   const removed = await repo.deleteById(id);
   if (!removed) throw { status: 404, message: "Category not found" };
+  await deleteEntityImages("categories", removed.slug);
   return removed;
 };
 

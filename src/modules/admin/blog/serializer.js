@@ -19,7 +19,8 @@ export const serializeBlogListItem = (post) => {
     title: post.title,
     status: post.status === "published" ? "Published" : "Draft",
     category: post.category,
-    image: post.image,
+    images: Array.isArray(post.images) ? post.images : [],
+    primaryImageId: post.primaryImageId || null,
     excerpt: post.excerpt,
     tags: Array.isArray(post.tags) ? post.tags : [],
     readTime: formatReadTime(post.readTimeMinutes),
@@ -40,7 +41,6 @@ export const serializeBlog = (post) => {
     title: post.title,
     status: post.status === "published" ? "Published" : "Draft",
     category: post.category,
-    image: post.image,
     excerpt: post.excerpt,
     tags: Array.isArray(post.tags) ? post.tags : [],
     readTime: formatReadTime(post.readTimeMinutes),
@@ -50,7 +50,8 @@ export const serializeBlog = (post) => {
       ? post.sections.map(serializeSection)
       : [],
     keyTakeaways: Array.isArray(post.keyTakeaways) ? post.keyTakeaways : [],
-    galleryImages: Array.isArray(post.galleryImages) ? post.galleryImages : [],
+    images: Array.isArray(post.images) ? post.images : [],
+    primaryImageId: post.primaryImageId || null,
     seo: post.seo
       ? {
           metaTitle: post.seo.metaTitle || "",

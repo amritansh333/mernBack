@@ -3,6 +3,7 @@ import {
   DEFAULT_PRODUCT_EXPERIENCE,
   PRODUCT_EXPERIENCE_VALUES,
 } from "../constants/productExperiences.js";
+import { entityImageSchema } from "../services/images/imageSchema.js";
 
 const brandSchema = new mongoose.Schema(
   {
@@ -40,7 +41,12 @@ const brandSchema = new mongoose.Schema(
       },
     ],
 
-    image: {
+    images: {
+      type: [entityImageSchema],
+      default: [],
+    },
+
+    primaryImageId: {
       type: String,
       default: null,
     },

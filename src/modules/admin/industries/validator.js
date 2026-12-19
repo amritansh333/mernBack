@@ -39,27 +39,62 @@ export const normalizeIndustryPayload = (payload = {}) => {
     };
   }
 
-  const description =
-    typeof raw.description === "string" ? raw.description.trim() : "";
-  const metaTitle =
-    typeof seoInput.metaTitle === "string" ? seoInput.metaTitle.trim() : "";
-  const metaDescription =
-    typeof seoInput.metaDescription === "string"
-      ? seoInput.metaDescription.trim()
-      : "";
-
-  return {
+  const cleanString = (value) =>
+    typeof value === "string" ? value.trim() : "";
+  const cleanStringArray = (value) =>
+    Array.isArray(value)
+      ? value
+          .map((item) => (typeof item === "string" ? item.trim() : ""))
+          .filter(Boolean)
+      : [];
+  const normalized = {
     name,
+    title: cleanString(raw.title) || name,
     slug,
-    description,
+    subtitle: cleanString(raw.subtitle),
+    intro: cleanString(raw.intro),
+    capabilities: cleanStringArray(raw.capabilities),
+    details: Array.isArray(raw.details)
+      ? raw.details
+          .map((item) => ({
+            product: {
+              name: cleanString(item?.product?.name),
+              use: cleanStringArray(item?.product?.use),
+              path: cleanString(item?.product?.path),
+            },
+          }))
+          .filter((item) => item.product.name)
+      : [],
+    materials: Array.isArray(raw.materials)
+      ? raw.materials
+          .map((item) => ({
+            name: cleanString(item?.name),
+            path: cleanString(item?.path),
+          }))
+          .filter((item) => item.name)
+      : [],
+    standards: cleanStringArray(raw.standards),
+    order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : 0,
+    path: cleanString(raw.path) || `/industries/${slug}`,
+    description: cleanString(raw.description),
     seo: {
-      metaTitle,
-      metaDescription,
+      metaTitle: cleanString(seoInput.metaTitle),
+      metaDescription: cleanString(seoInput.metaDescription),
       keywords: keywords
         .map((keyword) => String(keyword).trim())
         .filter(Boolean),
+      canonicalPath: cleanString(seoInput.canonicalPath),
+      ogTitle: cleanString(seoInput.ogTitle),
+      ogDescription: cleanString(seoInput.ogDescription),
+      ogImage: cleanString(seoInput.ogImage),
+      ogType: cleanString(seoInput.ogType) || "website",
+      twitterCard: cleanString(seoInput.twitterCard) || "summary_large_image",
+      twitterTitle: cleanString(seoInput.twitterTitle),
+      twitterDescription: cleanString(seoInput.twitterDescription),
+      twitterImage: cleanString(seoInput.twitterImage),
     },
   };
+  return normalized;
 };
 
 export default {

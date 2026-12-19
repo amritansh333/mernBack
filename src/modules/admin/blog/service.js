@@ -7,6 +7,10 @@ import {
   normalizeSlug,
 } from "./validator.js";
 import * as systemLogsRepo from "../system-logs/repository.js";
+import {
+  moveEntityImages,
+  deleteEntityImages,
+} from "../../../services/images/entityImageService.js";
 
 const createAudit = async (message, meta = {}) => {
   try {
@@ -93,12 +97,29 @@ export const createBlog = async (payload) => {
 };
 
 export const updateBlog = async (id, payload) => {
+  const current = await repo.findById(id);
+  delete payload.images;
+  delete payload.primaryImageId;
+  const oldSlug = current?.slug;
   const blog = validateBlogPayload(payload);
   const existing = await repo.findOne({ slug: blog.slug, _id: { $ne: id } });
   if (existing) throw { status: 409, message: "Duplicate slug" };
 
-  const updated = await repo.updateById(id, blog);
-  if (!updated) throw { status: 404, message: "Blog post not found" };
+  if (blog.slug && oldSlug && blog.slug !== oldSlug)
+    await moveEntityImages("blogs", oldSlug, blog.slug);
+  let updated;
+  try {
+    updated = await repo.updateById(id, blog);
+  } catch (error) {
+    if (blog.slug && oldSlug && blog.slug !== oldSlug)
+      await moveEntityImages("blogs", blog.slug, oldSlug).catch(() => {});
+    throw error;
+  }
+  if (!updated) {
+    if (blog.slug && oldSlug && blog.slug !== oldSlug)
+      await moveEntityImages("blogs", blog.slug, oldSlug).catch(() => {});
+    throw { status: 404, message: "Blog post not found" };
+  }
 
   await createAudit("Updated blog post", {
     id,
@@ -111,6 +132,7 @@ export const updateBlog = async (id, payload) => {
 export const deleteBlog = async (id) => {
   const removed = await repo.deleteById(id);
   if (!removed) throw { status: 404, message: "Blog post not found" };
+  await deleteEntityImages("blogs", removed.slug);
   await createAudit("Deleted blog post", {
     id,
     slug: removed.slug,
@@ -182,12 +204,10 @@ export const duplicateBlog = async (id) => {
     type: existing.type,
     category: existing.category,
     excerpt: existing.excerpt,
-    image: existing.image,
     readTimeMinutes: existing.readTimeMinutes,
     intro: existing.intro,
     sections: existing.sections,
     keyTakeaways: existing.keyTakeaways,
-    galleryImages: existing.galleryImages,
     tags: existing.tags,
     status: "draft",
     publishedAt: new Date(),

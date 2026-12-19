@@ -27,6 +27,7 @@ import newsEventsRoutes from "./news-events/routes.js";
 import tagsRoutes from "./tags/routes.js";
 import manufacturingCapabilitiesRoutes from "./manufacturing-capabilities/routes.js";
 import brochureManagementRoutes from "../brochures/routes/brochureRoutes.js";
+import imageRoutes from "./images/routes.js";
 
 const router = express.Router();
 
@@ -63,5 +64,6 @@ router.use("/news-events", newsEventsAdminRoutes);
 
 router.use("/industries", industriesRoutes);
 router.use("/uploads", uploadsRoutes);
+router.use("/", imageRoutes);
 
 export default router;

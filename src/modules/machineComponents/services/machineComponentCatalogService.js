@@ -60,7 +60,7 @@ export const getMachineComponentsPage = async () => {
     category: { $in: categoryIds },
     ...machineOrUnmigratedExperience,
   })
-    .select("name slug category experience image order")
+    .select("name slug category experience image images primaryImageId order")
     .sort({ order: 1, name: 1 })
     .lean();
 
@@ -91,7 +91,7 @@ export const getMachineComponentsPage = async () => {
     ],
   })
     .select(
-      "name slug path order category subCategory brand description keyFeatures applications specifications downloads brochureId image machineComponentData materials industries",
+      "name slug path order category subCategory brand description keyFeatures applications specifications downloads brochureId image images primaryImageId machineComponentData materials industries",
     )
     .populate("materials", "name slug")
     .populate("industries", "name slug")

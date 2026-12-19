@@ -1,19 +1,48 @@
 export const serializeIndustry = (doc) => {
   if (!doc) return null;
-
-  const seo = doc.seo || {};
+  const { _id, ...rest } = doc;
+  const seo = rest.seo || {};
+  const images = Array.isArray(rest.images)
+    ? [...rest.images]
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+        .map((image) => ({
+          id: image.id,
+          filename: image.filename || "",
+          url: image.url,
+          alt: image.alt || "",
+          format: image.format,
+          mimeType: image.mimeType,
+          size: image.size,
+          width: image.width,
+          height: image.height,
+          order: Number(image.order) || 0,
+          createdAt: image.createdAt,
+        }))
+    : [];
+  const primaryImageId =
+    rest.primaryImageId &&
+    images.some((image) => image.id === rest.primaryImageId)
+      ? rest.primaryImageId
+      : images[0]?.id || null;
   return {
-    id: doc._id,
-    name: doc.name || "",
-    slug: doc.slug || "",
-    description: doc.description || "",
+    ...rest,
+    id: _id,
     seo: {
       metaTitle: seo.metaTitle || "",
       metaDescription: seo.metaDescription || "",
       keywords: Array.isArray(seo.keywords) ? seo.keywords : [],
+      canonicalPath: seo.canonicalPath || "",
+      ogTitle: seo.ogTitle || "",
+      ogDescription: seo.ogDescription || "",
+      ogImage: seo.ogImage || "",
+      ogType: seo.ogType || "website",
+      twitterCard: seo.twitterCard || "summary_large_image",
+      twitterTitle: seo.twitterTitle || "",
+      twitterDescription: seo.twitterDescription || "",
+      twitterImage: seo.twitterImage || "",
     },
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
+    images,
+    primaryImageId,
   };
 };
 

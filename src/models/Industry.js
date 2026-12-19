@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { entityImageSchema } from "../services/images/imageSchema.js";
 
 const industrySchema = new mongoose.Schema(
   {
@@ -28,10 +29,14 @@ const industrySchema = new mongoose.Schema(
       default: "",
     },
 
-    image: {
+    images: {
+      type: [entityImageSchema],
+      default: [],
+    },
+
+    primaryImageId: {
       type: String,
-      trim: true,
-      default: "",
+      default: null,
     },
 
     intro: {

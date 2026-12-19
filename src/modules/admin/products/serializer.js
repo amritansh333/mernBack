@@ -20,8 +20,9 @@ export const serializeProduct = (doc) => {
     seo,
     isVisible,
     brochureId,
-    image,
     machineComponentData,
+    images,
+    primaryImageId,
     createdAt,
     updatedAt,
   } = doc;
@@ -55,8 +56,11 @@ export const serializeProduct = (doc) => {
         ? brochureId.isActive !== false
         : brochureId,
     ),
-    image,
     machineComponentData,
+    images: Array.isArray(images)
+      ? [...images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : [],
+    primaryImageId: primaryImageId || null,
     createdAt,
     updatedAt,
   };

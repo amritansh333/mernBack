@@ -65,9 +65,6 @@ export const validateBlogPayload = (payload) => {
   const excerpt = String(payload.excerpt || "").trim();
   if (!excerpt) throw { status: 400, message: "Excerpt is required" };
 
-  const image = String(payload.image || "").trim();
-  if (!image) throw { status: 400, message: "Featured image is required" };
-
   const readTimeMinutes = Number(
     payload.readTimeMinutes ?? payload.readTime ?? 0,
   );
@@ -91,12 +88,6 @@ export const validateBlogPayload = (payload) => {
 
   const keyTakeaways = normalizeStringArray(payload.keyTakeaways);
   const sections = normalizeSections(payload.sections);
-  const galleryImages = Array.isArray(payload.galleryImages)
-    ? payload.galleryImages
-        .map((item) => String(item || "").trim())
-        .filter(Boolean)
-    : [];
-
   const status = String(payload.status || "draft")
     .trim()
     .toLowerCase();
@@ -124,13 +115,11 @@ export const validateBlogPayload = (payload) => {
     type,
     category,
     excerpt,
-    image,
     readTimeMinutes,
     intro,
     tags,
     keyTakeaways,
     sections,
-    galleryImages: type === "Gallery" ? galleryImages : [],
     status,
     publishedAt,
     seo: { metaTitle, metaDescription, keywords },

@@ -1,4 +1,5 @@
 import Industry from "../models/Industry.js";
+import { serializeCompatibilityImages } from "../services/images/compatibilityService.js";
 
 const formatIndustry = (industry) => {
   const details = (industry.details || []).map((item) => ({
@@ -15,7 +16,6 @@ const formatIndustry = (industry) => {
     title: industry.title || industry.name,
     slug: industry.slug,
     subtitle: industry.subtitle,
-    image: industry.image,
     intro: industry.intro,
     capabilities: industry.capabilities || [],
     details,
@@ -23,6 +23,8 @@ const formatIndustry = (industry) => {
     standards: industry.standards || [],
     order: industry.order,
     path: industry.path || `/industries/${industry.slug}`,
+    description: industry.description || "",
+    ...serializeCompatibilityImages(industry, { image: industry.image }),
     seo: industry.seo,
   };
 };

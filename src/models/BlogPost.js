@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { entityImageSchema } from "../services/images/imageSchema.js";
 
 const { Schema } = mongoose;
 
@@ -81,10 +82,14 @@ const blogPostSchema = new Schema(
       index: true,
     },
 
-    image: {
+    images: {
+      type: [entityImageSchema],
+      default: [],
+    },
+
+    primaryImageId: {
       type: String,
-      required: true,
-      trim: true,
+      default: null,
     },
 
     excerpt: {
@@ -127,11 +132,6 @@ const blogPostSchema = new Schema(
     },
 
     keyTakeaways: {
-      type: [String],
-      default: [],
-    },
-
-    galleryImages: {
       type: [String],
       default: [],
     },

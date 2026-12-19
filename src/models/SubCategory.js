@@ -3,6 +3,7 @@ import {
   DEFAULT_PRODUCT_EXPERIENCE,
   PRODUCT_EXPERIENCE_VALUES,
 } from "../constants/productExperiences.js";
+import { entityImageSchema } from "../services/images/imageSchema.js";
 
 const mixed = mongoose.Schema.Types.Mixed;
 
@@ -69,7 +70,12 @@ const subCategorySchema = new mongoose.Schema(
       required: true,
     },
 
-    image: {
+    images: {
+      type: [entityImageSchema],
+      default: [],
+    },
+
+    primaryImageId: {
       type: String,
       default: null,
     },

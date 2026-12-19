@@ -34,10 +34,11 @@ export const serializeCategoryDetail = (doc) => {
     slug,
     description,
     experience,
-    image,
     order,
     subCategories,
     isVisible,
+    images,
+    primaryImageId,
     createdAt,
     updatedAt,
   } = doc;
@@ -54,9 +55,12 @@ export const serializeCategoryDetail = (doc) => {
     slug,
     description,
     experience,
-    image,
     order,
     subCategories: processedSubCategories,
+    images: Array.isArray(images)
+      ? [...images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : [],
+    primaryImageId: primaryImageId || null,
     createdAt,
     updatedAt,
   };

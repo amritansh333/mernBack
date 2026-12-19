@@ -34,6 +34,7 @@ import drawingRequestRoutes from "./modules/drawingRequests/routes/drawingReques
 
 // Admin routes
 import adminModule from "./modules/admin/index.js";
+import { getUploadsRoot } from "./services/images/storageService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,34 +74,31 @@ app.use(hppMiddleware);
 
 app.use(
   "/uploads/brands",
-  express.static(path.join(__dirname, "../public/uploads/brands")),
+  express.static(path.join(getUploadsRoot(), "brands")),
 );
 
 app.use(
   "/uploads/products",
-  express.static(path.join(__dirname, "../public/uploads/products")),
+  express.static(path.join(getUploadsRoot(), "products")),
 );
 
 app.use(
   "/uploads/subcategories",
-  express.static(path.join(__dirname, "../public/uploads/subcategories")),
+  express.static(path.join(getUploadsRoot(), "subcategories")),
 );
 
 app.use(
   "/uploads/industries",
-  express.static(path.join(__dirname, "../public/uploads/industries")),
+  express.static(path.join(getUploadsRoot(), "industries")),
 );
 
-app.use(
-  "/uploads/blogs",
-  express.static(path.join(__dirname, "../public/uploads/blogs")),
-);
+app.use("/uploads/blogs", express.static(path.join(getUploadsRoot(), "blogs")));
 
 app.use(
   "/uploads/events",
-  express.static(path.join(__dirname, "../public/uploads/events")),
+  express.static(path.join(getUploadsRoot(), "events")),
 );
-app.use("/uploads", express.static(path.join(__dirname, "../public/uploads")));
+app.use("/uploads", express.static(getUploadsRoot()));
 
 app.use("/uploads/drawings", (req, res) => {
   res

@@ -43,8 +43,6 @@ export const serializeBlogPost = (post) => {
 
     publishedAt: post.publishedAt,
 
-    image: post.image,
-
     excerpt: post.excerpt,
 
     tags: Array.isArray(post.tags) ? post.tags : [],
@@ -54,6 +52,8 @@ export const serializeBlogPost = (post) => {
     readTimeMinutes: post.readTimeMinutes,
 
     category: post.category,
+    images: Array.isArray(post.images) ? post.images : [],
+    primaryImageId: post.primaryImageId || null,
 
     intro: post.intro,
 
@@ -62,8 +62,8 @@ export const serializeBlogPost = (post) => {
       : [],
 
     keyTakeaways: Array.isArray(post.keyTakeaways) ? post.keyTakeaways : [],
-
-    galleryImages: Array.isArray(post.galleryImages) ? post.galleryImages : [],
+    images: Array.isArray(post.images) ? post.images : [],
+    primaryImageId: post.primaryImageId || null,
 
     seo: post.seo
       ? {
@@ -93,8 +93,6 @@ export const serializeBlogListItem = (post) => {
 
     publishedAt: post.publishedAt,
 
-    image: post.image,
-
     excerpt: post.excerpt,
 
     tags: Array.isArray(post.tags) ? post.tags : [],
@@ -102,5 +100,9 @@ export const serializeBlogListItem = (post) => {
     readTime: formatReadTime(post.readTimeMinutes),
 
     category: post.category,
+    images: Array.isArray(post.images)
+      ? [...post.images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : [],
+    primaryImageId: post.primaryImageId || null,
   };
 };

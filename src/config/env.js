@@ -28,7 +28,11 @@ const normalizePublicUrl = (value) => {
   if (!normalized) return "";
   try {
     const url = new URL(normalized);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password
+    ) {
       return "";
     }
     return `${url.protocol}//${url.host}${url.pathname === "/" ? "" : url.pathname.replace(/\/+$/, "")}`;
@@ -56,19 +60,23 @@ const required = [
 ];
 
 const publicSiteUrl = normalizePublicUrl(getEnv("PUBLIC_SITE_URL"));
-const configuredStagingMode = toBoolean(getEnv("SEO_STAGING_MODE"), !isProduction);
-const configuredIndexingEnabled = toBoolean(getEnv("SEO_INDEXING_ENABLED"), false);
+const configuredStagingMode = toBoolean(
+  getEnv("SEO_STAGING_MODE"),
+  !isProduction,
+);
+const configuredIndexingEnabled = toBoolean(
+  getEnv("SEO_INDEXING_ENABLED"),
+  false,
+);
 const effectiveIndexingEnabled =
   !configuredStagingMode && configuredIndexingEnabled && Boolean(publicSiteUrl);
 const configuredSitemapEnabled = toBoolean(getEnv("SITEMAP_ENABLED"), false);
 const effectiveSitemapEnabled =
-  effectiveIndexingEnabled && configuredSitemapEnabled && Boolean(publicSiteUrl);
+  effectiveIndexingEnabled &&
+  configuredSitemapEnabled &&
+  Boolean(publicSiteUrl);
 
-if (
-  !configuredStagingMode &&
-  configuredIndexingEnabled &&
-  !publicSiteUrl
-) {
+if (!configuredStagingMode && configuredIndexingEnabled && !publicSiteUrl) {
   throw new Error(
     "PUBLIC_SITE_URL must be a valid absolute HTTP/HTTPS URL when production SEO indexing is enabled",
   );
@@ -105,6 +113,9 @@ const env = Object.freeze({
   corsOrigins,
 
   bodyLimit: getEnv("BODY_LIMIT", "1mb"),
+
+  uploadsRoot: getEnv("UPLOADS_ROOT", ""),
+  imageMaxBytes: toNumber(getEnv("IMAGE_MAX_BYTES"), 10 * 1024 * 1024),
 
   rateLimitWindowMs: toNumber(getEnv("RATE_LIMIT_WINDOW_MS"), 15 * 60 * 1000),
 

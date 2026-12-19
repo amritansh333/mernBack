@@ -31,9 +31,10 @@ export const serializeBrandDetail = (doc) => {
     subCategory,
     materials,
     description,
-    image,
     order,
     experience,
+    images,
+    primaryImageId,
     isVisible,
     createdAt,
     updatedAt,
@@ -46,9 +47,12 @@ export const serializeBrandDetail = (doc) => {
     subCategory: toReference(subCategory),
     materials: toReferences(materials),
     description,
-    image,
     order,
     experience,
+    images: Array.isArray(images)
+      ? [...images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : [],
+    primaryImageId: primaryImageId || null,
     createdAt,
     updatedAt,
   };

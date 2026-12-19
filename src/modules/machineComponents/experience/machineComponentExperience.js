@@ -77,7 +77,10 @@ const toProductContent = ({ product, brand, subCategory, category }) => {
     name: product.name,
     slug: product.slug,
     path: product.path,
-    image: product.image || "",
+    images: [...(product.images || [])].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    ),
+    primaryImageId: product.primaryImageId || null,
     brochureId:
       product.brochureId && typeof product.brochureId === "object"
         ? String(product.brochureId._id)
@@ -143,7 +146,10 @@ const buildSubcategoryResponse = ({
   name: subCategory.name,
   slug: subCategory.slug,
   path: routingStrategy.buildSubCategoryPath({ subCategory }),
-  image: subCategory.image || "",
+  images: [...(subCategory.images || [])].sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0),
+  ),
+  primaryImageId: subCategory.primaryImageId || null,
   heroTitle: subCategory.heroTitle || subCategory.name,
   heroSubtitle: subCategory.heroSubtitle || "",
   description: subCategory.description || [],
@@ -161,7 +167,10 @@ const buildSubcategoryResponse = ({
     name: product.name,
     slug: product.slug,
     path: product.path,
-    image: product.image,
+    images: [...(product.images || [])].sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    ),
+    primaryImageId: product.primaryImageId || null,
 
     description: Array.isArray(product.description)
       ? product.description

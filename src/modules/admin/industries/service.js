@@ -2,6 +2,10 @@ import Product from "../../../models/Product.js";
 import * as repo from "./repository.js";
 import { serializeIndustry } from "./serializer.js";
 import { normalizeIndustryPayload, validatePagination } from "./validator.js";
+import {
+  moveEntityImages,
+  deleteEntityImages,
+} from "../../../services/images/entityImageService.js";
 
 const buildQueryFromReq = (req) => {
   const query = {};
@@ -60,8 +64,14 @@ export const updateIndustry = async (id, payload = {}) => {
   if (!existing) {
     throw { status: 404, message: "Industry not found" };
   }
-
+  const oldSlug = existing.slug;
   const merged = { ...existing, ...payload };
+  delete merged.images;
+  delete merged.primaryImageId;
+  delete merged.id;
+  delete merged._id;
+  delete merged.createdAt;
+  delete merged.updatedAt;
   const normalized = normalizeIndustryPayload(merged);
 
   const duplicateName = await repo.findOne({
@@ -80,8 +90,26 @@ export const updateIndustry = async (id, payload = {}) => {
     throw { status: 400, message: "Duplicate industry slug" };
   }
 
-  const updated = await repo.updateById(id, normalized);
+  if (normalized.slug !== oldSlug) {
+    await moveEntityImages("industries", oldSlug, normalized.slug);
+  }
+  let updated;
+  try {
+    updated = await repo.updateById(id, normalized);
+  } catch (error) {
+    if (normalized.slug !== oldSlug) {
+      await moveEntityImages("industries", normalized.slug, oldSlug).catch(
+        () => {},
+      );
+    }
+    throw error;
+  }
   if (!updated) {
+    if (normalized.slug !== oldSlug) {
+      await moveEntityImages("industries", normalized.slug, oldSlug).catch(
+        () => {},
+      );
+    }
     throw { status: 404, message: "Industry not found" };
   }
 
@@ -109,6 +137,7 @@ export const deleteIndustry = async (id) => {
   if (!removed) {
     throw { status: 404, message: "Industry not found" };
   }
+  await deleteEntityImages("industries", removed.slug);
 
   return removed;
 };

@@ -3,6 +3,10 @@ import { serializeProduct, serializeList } from "./serializer.js";
 import { validatePagination, validateSort } from "./validator.js";
 import Brochure from "../../brochures/models/Brochure.js";
 import mongoose from "mongoose";
+import {
+  moveEntityImages,
+  deleteEntityImages,
+} from "../../../services/images/entityImageService.js";
 
 const buildQueryFromReq = (req) => {
   const q = {};
@@ -111,6 +115,10 @@ export const createProduct = async (payload, file) => {
 
 export const updateProduct = async (id, payload, file) => {
   await validateBrochureAssociation(payload);
+  delete payload.images;
+  delete payload.primaryImageId;
+  const current = await repo.findById(id);
+  const oldSlug = current?.slug;
   if (file) payload.image = `/uploads/products/${file.filename}`;
   if (payload.slug) {
     const existing = await repo.findOne({
@@ -119,8 +127,24 @@ export const updateProduct = async (id, payload, file) => {
     });
     if (existing) throw { status: 400, message: "Duplicate slug" };
   }
-  const updated = await repo.updateById(id, payload);
-  if (!updated) throw { status: 404, message: "Product not found" };
+  if (payload.slug && oldSlug && payload.slug !== oldSlug) {
+    await moveEntityImages("products", oldSlug, payload.slug);
+  }
+  let updated;
+  try {
+    updated = await repo.updateById(id, payload);
+  } catch (error) {
+    if (payload.slug && oldSlug && payload.slug !== oldSlug) {
+      await moveEntityImages("products", payload.slug, oldSlug).catch(() => {});
+    }
+    throw error;
+  }
+  if (!updated) {
+    if (payload.slug && oldSlug && payload.slug !== oldSlug) {
+      await moveEntityImages("products", payload.slug, oldSlug).catch(() => {});
+    }
+    throw { status: 404, message: "Product not found" };
+  }
   const doc = await repo.findById(id, [
     "category",
     "subCategory",
@@ -135,6 +159,7 @@ export const updateProduct = async (id, payload, file) => {
 export const deleteProduct = async (id) => {
   const removed = await repo.deleteById(id);
   if (!removed) throw { status: 404, message: "Product not found" };
+  await deleteEntityImages("products", removed.slug);
   return removed;
 };
 

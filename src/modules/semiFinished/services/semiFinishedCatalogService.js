@@ -4,6 +4,7 @@ import Category from "../../../models/Category.js";
 import Product from "../../../models/Product.js";
 import SubCategory from "../../../models/SubCategory.js";
 import { PRODUCT_EXPERIENCES } from "../../../constants/productExperiences.js";
+import { normalizeGallery } from "../../../services/images/entityImageService.js";
 
 const semiFinishedFilter = {
   experience: PRODUCT_EXPERIENCES.SEMI_FINISHED,
@@ -34,18 +35,45 @@ const withBrochureAvailability = (product) => {
   return safeProduct;
 };
 
+const withNormalizedGallery = (entity) => {
+  if (!entity) return entity;
+  const gallery = normalizeGallery(entity);
+  return {
+    ...entity,
+    images: gallery.images,
+    primaryImageId: gallery.primaryImageId,
+  };
+};
+
 /**
  * Returns legacy category documents for the original category endpoint.
  */
-export const getAllCategories = () => Category.find().lean();
+export const getAllCategories = () =>
+  Category.find()
+    .lean()
+    .then((items) =>
+      items.map((item) => ({
+        ...item,
+      })),
+    );
 
 /**
  * Returns categories visible in the Semi Finished product experience.
  */
 export const getSemiFinishedCategories = () =>
-  Category.find(semiFinishedFilter).sort({ order: 1, name: 1 }).lean();
+  Category.find(semiFinishedFilter)
+    .sort({ order: 1, name: 1 })
+    .lean()
+    .then((items) =>
+      items.map((item) => ({
+        ...item,
+      })),
+    );
 
-export const getCategoryBySlug = (slug) => Category.findOne({ slug }).lean();
+export const getCategoryBySlug = async (slug) => {
+  const item = await Category.findOne({ slug }).lean();
+  return item ? item : null;
+};
 
 /**
  * Returns Semi Finished subcategories for a legacy category ObjectId.
@@ -55,7 +83,12 @@ export const getSubCategoriesByCategoryId = (categoryId) =>
     category: new mongoose.Types.ObjectId(categoryId),
   })
     .sort({ order: 1 })
-    .lean();
+    .lean()
+    .then((items) =>
+      items.map((item) => ({
+        ...withNormalizedGallery(item),
+      })),
+    );
 
 export const getSubCategoriesByCategorySlug = async (slug) => {
   const category = await Category.findOne({ slug }).select("_id").lean();
@@ -70,7 +103,12 @@ export const getSubCategoriesByCategorySlug = async (slug) => {
     .sort({ order: 1 })
     .lean();
 
-  return { category, subcategories };
+  return {
+    category,
+    subcategories: subcategories.map((item) => ({
+      ...withNormalizedGallery(item),
+    })),
+  };
 };
 
 /**
@@ -81,7 +119,12 @@ export const getBrandsBySubCategoryId = (subCategoryId) =>
     subCategory: new mongoose.Types.ObjectId(subCategoryId),
   })
     .sort({ order: 1 })
-    .lean();
+    .lean()
+    .then((items) =>
+      items.map((item) => ({
+        ...withNormalizedGallery(item),
+      })),
+    );
 
 export const getBrandsBySubCategorySlug = async (slug) => {
   const subcategory = await SubCategory.findOne({ slug }).lean();
@@ -97,8 +140,14 @@ export const getBrandsBySubCategorySlug = async (slug) => {
     .lean();
 
   return {
-    subcategory,
-    brands,
+    subcategory: subcategory
+      ? {
+          ...subcategory,
+        }
+      : subcategory,
+    brands: brands.map((item) => ({
+      ...withNormalizedGallery(item),
+    })),
   };
 };
 
@@ -116,7 +165,11 @@ export const getProductsByBrandId = (brandId) =>
     .populate("industries")
     .populate("brochureId", "name description isActive")
     .lean()
-    .then((products) => products.map(withBrochureAvailability));
+    .then((products) =>
+      products.map((product) =>
+        withNormalizedGallery(withBrochureAvailability(product)),
+      ),
+    );
 
 export const getProductsByBrandSlug = async (slug) => {
   const brand = await Brand.findOne({ slug }).lean();
@@ -135,9 +188,18 @@ export const getProductsByBrandSlug = async (slug) => {
     .populate("industries")
     .populate("brochureId", "name description isActive")
     .lean()
-    .then((products) => products.map(withBrochureAvailability));
+    .then((products) =>
+      products.map((product) =>
+        withNormalizedGallery(withBrochureAvailability(product)),
+      ),
+    );
 
-  return { brand, products };
+  return {
+    brand: {
+      ...brand,
+    },
+    products,
+  };
 };
 
 /**
@@ -160,7 +222,7 @@ export const getProductBySlug = async (slug) => {
 
   return {
     brand,
-    product: withBrochureAvailability(product),
+    product: withNormalizedGallery(withBrochureAvailability(product)),
   };
 };
 
