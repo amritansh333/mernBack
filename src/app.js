@@ -13,7 +13,6 @@ import {
   mongoSanitizeMiddleware,
 } from "./config/security.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
-import catalogRoutes from "./routes/catalogRequestRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import subCategoryRoutes from "./routes/subCategoryRoutes.js";
 import brandRoutes from "./routes/brandRoutes.js";
@@ -158,7 +157,6 @@ app.use("/api/news-events", newsEventsRoutes);
 
 app.use("/api/enquiries", enquiryRoutes);
 app.use("/api/drawing-requests", drawingRequestRoutes);
-app.use("/api/catalogrequests", catalogRoutes);
 
 // Admin APIs (do not interfere with public routes)
 app.use("/api/admin", adminModule);

@@ -10,7 +10,7 @@ import User from "../users/User.js";
 import mongoose from "mongoose";
 import BrochureLead from "../../brochure/models/Lead.js";
 import * as mediaService from "../media-library/service.js";
-import CatalogRequest from "../../../models/CatalogRequest.js";
+import NewsEvent from "../../../models/NewsEvent.js";
 
 export const countProducts = () => Product.countDocuments({});
 export const countCategories = () => Category.countDocuments({});
@@ -116,8 +116,6 @@ export const countEnquiries = () => {
   return Enquiry ? Enquiry.countDocuments({}) : Promise.resolve(0);
 };
 
-export const countCatalogRequests = () => CatalogRequest.countDocuments({});
-
 export const countIndustries = () => Industry.countDocuments({});
 
 export const countBlog = () => BlogPost.countDocuments({});
@@ -145,6 +143,18 @@ export const countContent = () => {
   const Model = mongoose.models.ContentEntry;
   return Model ? Model.countDocuments({}) : Promise.resolve(0);
 };
+
+export const countEvents = () => NewsEvent.countDocuments({ type: "Event" });
+export const countPublishedEvents = () =>
+  NewsEvent.countDocuments({ type: "Event", status: "published" });
+export const countDraftEvents = () =>
+  NewsEvent.countDocuments({ type: "Event", status: "draft" });
+export const countUpcomingEvents = () =>
+  NewsEvent.countDocuments({
+    type: "Event",
+    status: "published",
+    "event.startDate": { $gte: new Date() },
+  });
 
 export const latestProducts = (limit = 10) =>
   Product.find({}).sort({ createdAt: -1 }).limit(limit).lean();
@@ -416,11 +426,11 @@ export default {
   countLeads,
   countDrawingRequests,
   countEnquiries,
-  countCatalogRequests,
   countMediaLibrary,
   countUsers,
   countRoles,
   countContent,
+  countEvents,
   latestProducts,
   latestLeads,
   latestDownloads,

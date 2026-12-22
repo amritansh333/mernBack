@@ -84,11 +84,67 @@ export const createEntry = (data) => NewsEvent.create(data);
 export const updateEntry = (id, data) =>
   NewsEvent.findByIdAndUpdate(id, data, { new: true }).lean();
 export const deleteEntry = (id) => NewsEvent.findByIdAndDelete(id);
-export const listAll = async ({ limit = 100, page = 1 } = {}) => {
+export const listAll = async ({
+  limit = 100,
+  page = 1,
+  type,
+  status,
+  featured,
+  search,
+  slug,
+  location,
+  year,
+  sort = "createdAt:desc",
+} = {}) => {
+  const query = {};
+  if (type) query.type = type;
+  if (status) query.status = status;
+  if (featured !== undefined) query.featured = featured;
+  if (slug) query.slug = { $regex: slug, $options: "i" };
+  if (location) {
+    query.$or = [
+      { "event.location": { $regex: location, $options: "i" } },
+      { "event.city": { $regex: location, $options: "i" } },
+      { "event.country": { $regex: location, $options: "i" } },
+      { "event.venue": { $regex: location, $options: "i" } },
+    ];
+  }
+  if (search) {
+    query.$and = [
+      ...(query.$and || []),
+      {
+        $or: [
+          { title: { $regex: search, $options: "i" } },
+          { slug: { $regex: search, $options: "i" } },
+          { "event.location": { $regex: search, $options: "i" } },
+          { "event.city": { $regex: search, $options: "i" } },
+          { "event.country": { $regex: search, $options: "i" } },
+          { "event.venue": { $regex: search, $options: "i" } },
+        ],
+      },
+    ];
+  }
+  if (year) {
+    const start = new Date(`${year}-01-01T00:00:00.000Z`);
+    const end = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`);
+    query["event.startDate"] = { $gte: start, $lt: end };
+  }
+
+  const [sortField, sortDirection] = String(sort).split(":");
+  const sortMap = {
+    createdAt: "createdAt",
+    updatedAt: "updatedAt",
+    startDate: "event.startDate",
+    publishedAt: "publishedAt",
+  };
+  const sortOption = {
+    [sortMap[sortField] || "createdAt"]: sortDirection === "asc" ? 1 : -1,
+  };
+
   const skip = (page - 1) * limit;
   const [items, total] = await Promise.all([
-    NewsEvent.find({}).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-    NewsEvent.countDocuments({}),
+    NewsEvent.find(query).sort(sortOption).skip(skip).limit(limit).lean(),
+    NewsEvent.countDocuments(query),
   ]);
   const totalPages = Math.ceil(total / limit);
   return { items, meta: { total, page, limit, totalPages } };

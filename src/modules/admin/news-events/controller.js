@@ -1,10 +1,30 @@
 import * as service from "./service.js";
 
 export const list = async (req, res) => {
-  const { page = 1, limit = 50 } = req.query;
+  const {
+    page = 1,
+    limit = 50,
+    type,
+    status,
+    featured,
+    search,
+    slug,
+    location,
+    year,
+    sort,
+  } = req.query;
   const result = await service.listAll({
     page: Number(page),
     limit: Number(limit),
+    type,
+    status,
+    featured:
+      featured === "true" ? true : featured === "false" ? false : undefined,
+    search,
+    slug,
+    location,
+    year,
+    sort,
   });
   return res.json({ success: true, message: "ok", data: result });
 };
@@ -61,4 +81,9 @@ export const remove = async (req, res) => {
   const { id } = req.params;
   await service.remove(id);
   return res.json({ success: true });
+};
+
+export const stats = async (req, res) => {
+  const data = await service.getStats();
+  return res.json({ success: true, data });
 };

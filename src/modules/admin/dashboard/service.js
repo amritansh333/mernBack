@@ -20,7 +20,10 @@ export const getDashboard = async () => {
     totalRoles,
     totalIndustries,
     totalBlog,
-    totalCatalogRequests,
+    events,
+    publishedEvents,
+    draftEvents,
+    upcomingEvents,
   ] = await Promise.all([
     repo.countProducts(),
     repo.countCategories(),
@@ -39,7 +42,10 @@ export const getDashboard = async () => {
     repo.countRoles(),
     repo.countIndustries(),
     repo.countBlog(),
-    repo.countCatalogRequests(),
+    repo.countEvents(),
+    repo.countPublishedEvents(),
+    repo.countDraftEvents(),
+    repo.countUpcomingEvents(),
   ]);
 
   // Fetch small preview lists used on the dashboard
@@ -78,11 +84,14 @@ export const getDashboard = async () => {
     "media-library": totalMediaLibrary,
     leads: totalLeads,
     "drawing-requests": totalDrawingRequests,
-    catalogrequests: totalCatalogRequests,
     enquiries: totalEnquiries,
     users: totalUsers,
     roles: totalRoles,
     content: await repo.countContent(),
+    events,
+    "events-published": publishedEvents,
+    "events-draft": draftEvents,
+    "events-upcoming": upcomingEvents,
   };
 
   return {

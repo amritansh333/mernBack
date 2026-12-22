@@ -12,8 +12,25 @@ const ensureFolder = (folder) => {
   }
 };
 
+const safeSubfolder = (subfolder) => {
+  const value = String(subfolder || "misc")
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((segment) =>
+      segment
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, ""),
+    )
+    .filter(Boolean)
+    .join("/");
+  return value || "misc";
+};
+
 const storageFor = (subfolder) => {
-  const dest = path.join(__dirname, "..", "public", "uploads", subfolder);
+  const safeFolder = safeSubfolder(subfolder);
+  const dest = path.join(__dirname, "..", "public", "uploads", ...safeFolder.split("/"));
   ensureFolder(dest);
 
   return multer.diskStorage({
@@ -29,7 +46,19 @@ const storageFor = (subfolder) => {
 };
 
 export const uploadSingle = (subfolder, fieldName = "image") => {
-  return multer({ storage: storageFor(subfolder) }).single(fieldName);
+  const allowed =
+    fieldName === "video"
+      ? new Set(["video/mp4", "video/webm", "video/quicktime"])
+      : new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+  const limit = fieldName === "video" ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+  return multer({
+    storage: storageFor(subfolder),
+    limits: { fileSize: limit },
+    fileFilter: (_req, file, cb) =>
+      allowed.has(file.mimetype)
+        ? cb(null, true)
+        : cb(new Error("Unsupported file type"), false),
+  }).single(fieldName);
 };
 
 export default { uploadSingle };

@@ -9,6 +9,11 @@ const router = express.Router();
 router.use(adminResponse);
 
 router.get(
+  "/stats",
+  requirePermission("newsEvents.read"),
+  asyncHandler(controller.stats),
+);
+router.get(
   "/",
   requirePermission("newsEvents.read"),
   asyncHandler(controller.list),
