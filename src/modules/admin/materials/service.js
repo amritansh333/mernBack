@@ -8,10 +8,32 @@ export const listMaterials = async (req) => {
   const { page, limit } = validatePagination(req.query);
   const sortParam = req.query.sort || "name:asc";
   const [sortField, sortDir] = sortParam.split(":");
-  const sort = { [sortField || "name"]: sortDir === "desc" ? -1 : 1 };
+  const allowedSortFields = new Set([
+    "name",
+    "slug",
+    "brand",
+    "description",
+    "order",
+    "createdAt",
+    "updatedAt",
+  ]);
+  const sort = {
+    [allowedSortFields.has(sortField) ? sortField : "name"]:
+      sortDir === "desc" ? -1 : 1,
+  };
 
   const q = {};
-  if (req.query.search) q.name = { $regex: req.query.search, $options: "i" };
+  if (req.query.search) {
+    const search = req.query.search.trim();
+    if (search) {
+      q.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { slug: { $regex: search, $options: "i" } },
+        { brand: { $regex: search, $options: "i" } },
+        { description: { $regex: search, $options: "i" } },
+      ];
+    }
+  }
 
   const [total, items] = await Promise.all([
     repo.count(q),
@@ -41,25 +63,66 @@ export const getMaterial = async (id) => {
 };
 
 export const createMaterial = async (payload) => {
-  if (payload.slug) {
-    const exists = await repo.findOne({ slug: payload.slug });
+  const normalized = normalizePayload(payload);
+  if (normalized.slug) {
+    const exists = await repo.findOne({ slug: normalized.slug });
     if (exists) throw { status: 400, message: "Duplicate slug" };
   }
-  const created = await repo.create(payload);
+  const created = await repo.create(normalized);
   return serializeMaterial(created.toObject ? created.toObject() : created);
 };
 
 export const updateMaterial = async (id, payload) => {
-  if (payload.slug) {
+  const normalized = normalizePayload(payload);
+  if (normalized.slug) {
     const existing = await repo.findOne({
-      slug: payload.slug,
+      slug: normalized.slug,
       _id: { $ne: id },
     });
     if (existing) throw { status: 400, message: "Duplicate slug" };
   }
-  const updated = await repo.updateById(id, payload);
+  const updated = await repo.updateById(id, normalized, {
+    new: true,
+    runValidators: true,
+  });
   if (!updated) throw { status: 404, message: "Material not found" };
   return serializeMaterial(updated);
+};
+
+const normalizePayload = (payload) => {
+  const normalized = { ...payload };
+  if (typeof normalized.slug === "string") {
+    normalized.slug = normalized.slug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+  if (normalized.slug) {
+    normalized.path = `/materials/${normalized.slug}`;
+  }
+  if (Array.isArray(normalized.desc)) {
+    normalized.desc = normalized.desc.filter(
+      (value) => typeof value === "string" && value.trim(),
+    );
+  }
+  if (Array.isArray(normalized.keyProperties)) {
+    normalized.keyProperties = normalized.keyProperties.filter(
+      (value) => typeof value === "string" && value.trim(),
+    );
+  }
+  if (normalized.seo && Array.isArray(normalized.seo.keywords)) {
+    normalized.seo = {
+      ...normalized.seo,
+      keywords: normalized.seo.keywords.filter(
+        (value) => typeof value === "string" && value.trim(),
+      ),
+    };
+  }
+  if (normalized.order !== undefined && normalized.order !== "") {
+    normalized.order = Number(normalized.order);
+  }
+  return normalized;
 };
 
 export const deleteMaterial = async (id) => {
