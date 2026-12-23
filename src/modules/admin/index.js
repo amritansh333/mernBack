@@ -22,7 +22,6 @@ import blogRoutes from "./blog/routes.js";
 import newsEventsAdminRoutes from "./news-events/routes.js";
 
 import industriesRoutes from "./industries/routes.js";
-import tagsRoutes from "./tags/routes.js";
 import manufacturingCapabilitiesRoutes from "./manufacturing-capabilities/routes.js";
 import brochureManagementRoutes from "../brochures/routes/brochureRoutes.js";
 import imageRoutes from "./images/routes.js";
@@ -53,7 +52,6 @@ router.use("/users", usersRoutes);
 router.use("/roles", rolesRoutes);
 router.use("/system-logs", systemLogsRoutes);
 router.use("/blog", blogRoutes);
-router.use("/news-events/tags", tagsRoutes);
 router.use("/industries", industriesRoutes);
 router.use("/manufacturing-capabilities", manufacturingCapabilitiesRoutes);
 router.use("/news-events", newsEventsAdminRoutes);
