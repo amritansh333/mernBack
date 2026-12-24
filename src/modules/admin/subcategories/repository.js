@@ -7,12 +7,20 @@ export const find = (query, { sort = {}, skip = 0, limit = 50 } = {}) =>
     .skip(skip)
     .limit(limit)
     .populate("category", "name")
+    .populate("materials", "name slug path brand description")
     .lean();
-export const findById = (id) => SubCategory.findById(id).lean();
+export const findById = (id) =>
+  SubCategory.findById(id)
+    .populate("category", "name slug")
+    .populate("materials", "name slug path brand description")
+    .lean();
 export const findOne = (query) => SubCategory.findOne(query).lean();
 export const create = (payload) => SubCategory.create(payload);
 export const updateById = (id, payload, opts = { new: true }) =>
-  SubCategory.findByIdAndUpdate(id, payload, opts).lean();
+  SubCategory.findByIdAndUpdate(id, payload, {
+    ...opts,
+    runValidators: true,
+  }).lean();
 export const deleteById = (id) => SubCategory.findByIdAndDelete(id).lean();
 export const deleteMany = (ids) =>
   SubCategory.deleteMany({ _id: { $in: ids } });
