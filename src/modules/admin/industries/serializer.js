@@ -2,28 +2,32 @@ export const serializeIndustry = (doc) => {
   if (!doc) return null;
   const { _id, ...rest } = doc;
   const seo = rest.seo || {};
-  const images = Array.isArray(rest.images)
-    ? [...rest.images]
-        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-        .map((image) => ({
-          id: image.id,
-          filename: image.filename || "",
-          url: image.url,
-          alt: image.alt || "",
-          format: image.format,
-          mimeType: image.mimeType,
-          size: image.size,
-          width: image.width,
-          height: image.height,
-          order: Number(image.order) || 0,
-          createdAt: image.createdAt,
-        }))
+  const orderedImages = Array.isArray(rest.images)
+    ? [...rest.images].sort(
+        (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0),
+      )
     : [];
   const primaryImageId =
     rest.primaryImageId &&
-    images.some((image) => image.id === rest.primaryImageId)
+    orderedImages.some((image) => image.id === rest.primaryImageId)
       ? rest.primaryImageId
-      : images[0]?.id || null;
+      : orderedImages[0]?.id || null;
+  const images = orderedImages.map((image) => ({
+    id: image.id,
+    pubId: image.pubId || null,
+    filename: image.filename || "",
+    url: image.url,
+    alt: image.alt || "",
+    format: image.format,
+    mimeType: image.mimeType,
+    size: image.size,
+    width: image.width,
+    height: image.height,
+    order: Number(image.order) || 0,
+    sortOrder: Number(image.sortOrder) || Number(image.order) || 0,
+    isPrimary: String(image.id) === String(primaryImageId),
+    createdAt: image.createdAt,
+  }));
   return {
     ...rest,
     id: _id,
