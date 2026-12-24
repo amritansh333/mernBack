@@ -34,7 +34,7 @@ export const listEnquiries = async ({
       { fullName: { $regex: q, $options: "i" } },
       { email: { $regex: q, $options: "i" } },
       { company: { $regex: q, $options: "i" } },
-      { product: { $regex: q, $options: "i" } },
+      { selectedProducts: { $regex: q, $options: "i" } },
       { phone: { $regex: q, $options: "i" } },
       { requirement: { $regex: q, $options: "i" } },
     ];
@@ -49,7 +49,11 @@ export const listEnquiries = async ({
       { fullName: { $regex: customer, $options: "i" } },
     ];
   if (company) filter.company = { $regex: company, $options: "i" };
-  if (assignedTo) filter.assignedTo = assignedTo;
+  if (assignedTo === "unassigned") {
+    filter.assignedTo = null;
+  } else if (assignedTo) {
+    filter.assignedTo = assignedTo;
+  }
   if (from || to) {
     filter.createdAt = {};
     if (from) filter.createdAt.$gte = new Date(from);
@@ -95,7 +99,11 @@ export const listEnquiries = async ({
 };
 
 export const getEnquiry = async (id) => {
-  const item = await Enquiry.findById(id).lean();
+  const item = await Enquiry.findById(id)
+    .populate("assignedTo", "name email role")
+    .populate("internalNotes.createdBy", "name email role")
+    .populate("statusHistory.changedBy", "name email role")
+    .lean();
   return item
     ? { ...item, name: item.fullName, status: item.status || "New" }
     : null;
