@@ -132,9 +132,22 @@ export const listBrochures = async (query) => {
   if (search)
     mongoQuery.$or = [
       { name: { $regex: search, $options: "i" } },
+      { slug: { $regex: search, $options: "i" } },
       { originalFilename: { $regex: search, $options: "i" } },
+      { description: { $regex: search, $options: "i" } },
     ];
   if (query.active !== undefined) mongoQuery.isActive = query.active === "true";
+  if (query.format) mongoQuery.format = String(query.format).trim().toLowerCase();
+  if (query.provider) mongoQuery.provider = String(query.provider).trim();
+  if (query.deliveryType)
+    mongoQuery.deliveryType = String(query.deliveryType).trim();
+  if (query.createdFrom || query.createdTo) {
+    mongoQuery.createdAt = {};
+    if (query.createdFrom)
+      mongoQuery.createdAt.$gte = new Date(`${query.createdFrom}T00:00:00.000Z`);
+    if (query.createdTo)
+      mongoQuery.createdAt.$lte = new Date(`${query.createdTo}T23:59:59.999Z`);
+  }
   const sortField = ["name", "createdAt", "updatedAt", "bytes"].includes(
     query.sort,
   )
@@ -342,7 +355,7 @@ export const updateBrochure = async (id, body) => {
   }
 };
 
-export const replaceBrochure = async (id, file) => {
+export const replaceBrochure = async (id, file, replacedBy = "") => {
   const doc = await repository.findById(id);
   if (!doc)
     throw Object.assign(new Error("Brochure not found"), { statusCode: 404 });
@@ -442,6 +455,7 @@ export const replaceBrochure = async (id, file) => {
           bytes: doc.bytes || 0,
           sha256: doc.sha256 || "",
           replacedAt: new Date(),
+          replacedBy: String(replacedBy || ""),
         },
       },
     });

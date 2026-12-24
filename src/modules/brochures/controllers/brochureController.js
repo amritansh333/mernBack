@@ -18,7 +18,11 @@ export const updateBrochure = async (req, res) =>
   );
 export const replaceBrochure = async (req, res) =>
   res.apiSuccess(
-    await service.replaceBrochure(req.params.id, req.file),
+    await service.replaceBrochure(
+      req.params.id,
+      req.file,
+      req.authUser?.id ? String(req.authUser.id) : "",
+    ),
     "Brochure replaced",
   );
 export const setBrochureStatus = async (req, res) =>
