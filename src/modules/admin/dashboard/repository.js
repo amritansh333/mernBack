@@ -9,7 +9,6 @@ import BlogPost from "../../../models/BlogPost.js";
 import User from "../users/User.js";
 import mongoose from "mongoose";
 import BrochureLead from "../../brochure/models/Lead.js";
-import * as mediaService from "../media-library/service.js";
 import NewsEvent from "../../../models/NewsEvent.js";
 
 export const countProducts = () => Product.countDocuments({});
@@ -105,7 +104,7 @@ export const countUniqueBrochureProducts = async () => {
   };
 };
 
-// Additional optional counts: drawing requests, quote requests, media library, users, roles
+// Additional optional counts: drawing requests, quote requests, users, roles
 export const countDrawingRequests = () => {
   const Model = mongoose.models.DrawingRequest;
   return Model ? Model.countDocuments({}) : Promise.resolve(0);
@@ -119,18 +118,6 @@ export const countEnquiries = () => {
 export const countIndustries = () => Industry.countDocuments({});
 
 export const countBlog = () => BlogPost.countDocuments({});
-
-export const countMediaLibrary = async () => {
-  const Model = mongoose.models.Media || mongoose.models.Upload;
-  if (Model) return Model.countDocuments({});
-  // fallback to filesystem-based media library if no DB model
-  try {
-    const total = await mediaService.countMedia();
-    return total;
-  } catch (err) {
-    return 0;
-  }
-};
 
 export const countUsers = () => User.countDocuments({});
 
@@ -426,7 +413,6 @@ export default {
   countLeads,
   countDrawingRequests,
   countEnquiries,
-  countMediaLibrary,
   countUsers,
   countRoles,
   countContent,
