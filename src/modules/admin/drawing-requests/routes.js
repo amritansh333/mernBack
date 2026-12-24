@@ -13,6 +13,11 @@ router.get(
   asyncHandler(controller.listDrawingRequests),
 );
 router.get(
+  "/stats/summary",
+  requirePermission("drawingRequests.read"),
+  asyncHandler(controller.getDrawingRequestStats),
+);
+router.get(
   "/:id",
   requirePermission("drawingRequests.read"),
   asyncHandler(controller.getDrawingRequest),

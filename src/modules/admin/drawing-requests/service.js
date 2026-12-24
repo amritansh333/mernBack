@@ -50,6 +50,7 @@ function toAdminDrawingRequest(item) {
         fileId: file.fileId,
         originalFilename:
           file.originalFilename || file.originalName || file.storedFilename,
+        storedFilename: file.storedFilename,
         mimeType,
         detectedMimeType: mimeType,
         extension:
@@ -66,6 +67,9 @@ function toAdminDrawingRequest(item) {
         validationStatus,
         scanStatus: file.scanStatus,
         storageProvider: file.storageProvider || "cloudinary",
+        resourceType: file.resourceType || null,
+        uploadedAt: file.uploadedAt || null,
+        checksum: file.checksum || null,
         previewAvailable:
           canAccess &&
           ["image/jpeg", "image/png", "application/pdf"].includes(mimeType),
@@ -85,6 +89,8 @@ export const listDrawingRequests = async ({
   assignedTo = "",
   from = "",
   to = "",
+  followUpFrom = "",
+  followUpTo = "",
   sortBy = "createdAt",
   sortOrder = "desc",
 }) => {
@@ -95,12 +101,26 @@ export const listDrawingRequests = async ({
   const filter = {};
 
   if (q) {
-    filter.$or = [
+    const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const or = [
       { fullName: { $regex: q, $options: "i" } },
       { email: { $regex: q, $options: "i" } },
       { company: { $regex: q, $options: "i" } },
       { phone: { $regex: q, $options: "i" } },
+      {
+        $expr: {
+          $regexMatch: {
+            input: { $toString: "$_id" },
+            regex: escapedQuery,
+            options: "i",
+          },
+        },
+      },
     ];
+    if (/^[a-fA-F0-9]{24}$/.test(q)) {
+      or.push({ _id: q });
+    }
+    filter.$or = or;
   }
   if (customer) filter.fullName = { $regex: customer, $options: "i" };
   if (company) filter.company = { $regex: company, $options: "i" };
@@ -111,6 +131,11 @@ export const listDrawingRequests = async ({
     filter.createdAt = {};
     if (from) filter.createdAt.$gte = new Date(from);
     if (to) filter.createdAt.$lte = new Date(to);
+  }
+  if (followUpFrom || followUpTo) {
+    filter.followUpDate = {};
+    if (followUpFrom) filter.followUpDate.$gte = new Date(followUpFrom);
+    if (followUpTo) filter.followUpDate.$lte = new Date(followUpTo);
   }
 
   const sortField = [
@@ -150,9 +175,87 @@ export const getDrawingRequest = async (id) => {
     .populate("assignedTo", "name email role")
     .populate("statusHistory.changedBy", "name email")
     .populate("internalNotes.createdBy", "name email")
+    .populate("downloadHistory.adminId", "name email")
     .select("-files.storageKey")
     .lean();
   return item ? toAdminDrawingRequest(item) : null;
+};
+
+export const getDrawingRequestStats = async () => {
+  const now = new Date();
+  const [statusCounts, totals] = await Promise.all([
+    DrawingRequest.aggregate([
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    DrawingRequest.aggregate([
+      {
+        $facet: {
+          total: [{ $count: "count" }],
+          awaitingReview: [
+            { $match: { status: "New" } },
+            { $count: "count" },
+          ],
+          inProgress: [
+            {
+              $match: {
+                status: {
+                  $in: [
+                    "Under Review",
+                    "Technical Review",
+                    "Quotation Preparation",
+                    "Quotation Sent",
+                  ],
+                },
+              },
+            },
+            { $count: "count" },
+          ],
+          awaitingFollowUp: [
+            {
+              $match: {
+                followUpDate: { $ne: null },
+                status: { $nin: ["Completed", "Closed", "Rejected"] },
+              },
+            },
+            { $count: "count" },
+          ],
+          overdueFollowUp: [
+            {
+              $match: {
+                followUpDate: { $lt: now },
+                status: { $nin: ["Completed", "Closed", "Rejected"] },
+              },
+            },
+            { $count: "count" },
+          ],
+          completed: [
+            { $match: { status: "Completed" } },
+            { $count: "count" },
+          ],
+          closed: [
+            { $match: { status: "Closed" } },
+            { $count: "count" },
+          ],
+        },
+      },
+    ]),
+  ]);
+
+  const countByStatus = Object.fromEntries(
+    statusCounts.map((entry) => [entry._id || "Unknown", entry.count]),
+  );
+  const facet = totals[0] || {};
+  const facetCount = (name) => facet[name]?.[0]?.count || 0;
+  return {
+    total: facetCount("total"),
+    newRequests: countByStatus.New || 0,
+    inProgress: facetCount("inProgress"),
+    completed: facetCount("completed"),
+    closed: facetCount("closed"),
+    awaitingReview: facetCount("awaitingReview"),
+    awaitingFollowUp: facetCount("awaitingFollowUp"),
+    overdueFollowUp: facetCount("overdueFollowUp"),
+  };
 };
 
 export const updateDrawingRequestStatus = async (
@@ -406,6 +509,7 @@ function sanitizeDownloadFilename(value) {
 
 export default {
   listDrawingRequests,
+  getDrawingRequestStats,
   getDrawingRequest,
   updateDrawingRequestStatus,
   assignDrawingRequest,

@@ -21,8 +21,15 @@ export const listDrawingRequests = async (req, res) => {
     assignedTo: req.query.assignedTo,
     from: req.query.from,
     to: req.query.to,
+    followUpFrom: req.query.followUpFrom,
+    followUpTo: req.query.followUpTo,
   });
   return res.apiSuccess(result.rows, undefined, result.pagination);
+};
+
+export const getDrawingRequestStats = async (req, res) => {
+  const result = await service.getDrawingRequestStats();
+  return res.apiSuccess(result);
 };
 
 export const getDrawingRequest = async (req, res) => {
@@ -190,6 +197,7 @@ export const previewDrawingFile = async (req, res) => {
 
 export default {
   listDrawingRequests,
+  getDrawingRequestStats,
   getDrawingRequest,
   updateDrawingRequestStatus,
   deleteDrawingRequest,
