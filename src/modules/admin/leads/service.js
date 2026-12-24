@@ -1,10 +1,18 @@
 import Lead from "../../../modules/brochure/models/Lead.js";
 
-const buildLeadFilter = ({ search = "", status = "", activity = "" } = {}) => {
+const buildLeadFilter = ({
+  search = "",
+  status = "",
+  activity = "",
+  sourceType = "",
+  dateFrom = "",
+  dateTo = "",
+} = {}) => {
   const q = (search || "").trim();
   const filter = {};
 
   if (q) {
+    const words = q.split(/\s+/).filter(Boolean);
     filter.$or = [
       { firstName: { $regex: q, $options: "i" } },
       { lastName: { $regex: q, $options: "i" } },
@@ -14,6 +22,17 @@ const buildLeadFilter = ({ search = "", status = "", activity = "" } = {}) => {
       { productName: { $regex: q, $options: "i" } },
       { brochureName: { $regex: q, $options: "i" } },
     ];
+    if (words.length > 1) {
+      filter.$or.push({
+        $expr: {
+          $regexMatch: {
+            input: { $concat: ["$firstName", " ", "$lastName"] },
+            regex: q,
+            options: "i",
+          },
+        },
+      });
+    }
   }
 
   if (status && status !== "all") {
@@ -28,6 +47,34 @@ const buildLeadFilter = ({ search = "", status = "", activity = "" } = {}) => {
     };
   }
 
+  if (sourceType && sourceType !== "all") {
+    if (sourceType === "legacy") {
+      filter.sourceType = { $exists: false };
+    } else if (sourceType === "product") {
+      filter.sourceType = "product";
+    } else if (sourceType === "resources") {
+      filter.sourceType = "resources";
+    } else {
+      filter.sourceType = sourceType;
+    }
+  }
+
+  if (dateFrom || dateTo) {
+    const createdAt = {};
+    if (dateFrom) {
+      const from = new Date(dateFrom);
+      if (!Number.isNaN(from.getTime())) createdAt.$gte = from;
+    }
+    if (dateTo) {
+      const to = new Date(dateTo);
+      if (!Number.isNaN(to.getTime())) {
+        to.setHours(23, 59, 59, 999);
+        createdAt.$lte = to;
+      }
+    }
+    if (createdAt.$gte || createdAt.$lte) filter.createdAt = createdAt;
+  }
+
   return filter;
 };
 
@@ -37,14 +84,43 @@ export const listLeads = async ({
   search = "",
   status = "",
   activity = "",
+  sourceType = "",
+  dateFrom = "",
+  dateTo = "",
+  sort = "",
 }) => {
-  const filter = buildLeadFilter({ search, status, activity });
+  const filter = buildLeadFilter({
+    search,
+    status,
+    activity,
+    sourceType,
+    dateFrom,
+    dateTo,
+  });
   const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
   const safePage = Math.max(Number(page) || 1, 1);
   const skip = (safePage - 1) * safeLimit;
+  const allowedSortFields = new Set([
+    "createdAt",
+    "updatedAt",
+    "lastDownloadedAt",
+    "lastViewedAt",
+    "downloadCount",
+    "viewCount",
+  ]);
+  let sortDocument = { createdAt: -1 };
+  if (sort) {
+    const [sortField, sortDirection] = String(sort).split(":");
+    if (allowedSortFields.has(sortField)) {
+      sortDocument = {
+        [sortField]:
+          String(sortDirection).toLowerCase() === "asc" ? 1 : -1,
+      };
+    }
+  }
   const [rows, total] = await Promise.all([
     Lead.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(sortDocument)
       .skip(skip)
       .limit(safeLimit)
       .lean(),
@@ -52,12 +128,12 @@ export const listLeads = async ({
   ]);
 
   const rowsWithBrochureAnalytics = rows.map((lead) => {
-    const history = (
-      Array.isArray(lead.downloadHistory) ? lead.downloadHistory : []
-    ).map(({ ip, userAgent, ...event }) => event);
-    const viewHistory = (
-      Array.isArray(lead.viewHistory) ? lead.viewHistory : []
-    ).map(({ ip, userAgent, ...event }) => event);
+    const history = Array.isArray(lead.downloadHistory)
+      ? lead.downloadHistory
+      : [];
+    const viewHistory = Array.isArray(lead.viewHistory)
+      ? lead.viewHistory
+      : [];
     const completedDownloads = history.filter(
       (event) =>
         event.status === "completed" ||
@@ -116,12 +192,6 @@ export const listLeads = async ({
       ...lead,
       downloadHistory: history,
       viewHistory,
-      viewCount:
-        typeof lead.viewCount === "number"
-          ? lead.viewCount
-          : uniqueViewEventIds.size ||
-            viewHistory.filter((event) => event.eventId).length,
-      downloadCount: uniqueDownloadEventIds.size || completedDownloads.length,
       brochureDownloads: Array.from(groupedDownloads.values()),
     };
   });
@@ -141,8 +211,18 @@ export const getLeadSummary = async ({
   search = "",
   status = "",
   activity = "",
+  sourceType = "",
+  dateFrom = "",
+  dateTo = "",
 } = {}) => {
-  const filter = buildLeadFilter({ search, status, activity });
+  const filter = buildLeadFilter({
+    search,
+    status,
+    activity,
+    sourceType,
+    dateFrom,
+    dateTo,
+  });
   const [totals] = await Lead.aggregate([
     { $match: filter },
     {
@@ -152,7 +232,12 @@ export const getLeadSummary = async ({
         verifiedLeads: {
           $sum: {
             $cond: [
-              { $in: ["$status", ["verified", "download_authorized"]] },
+              {
+                $in: [
+                  "$status",
+                  ["verified", "otp_verified", "download_authorized"],
+                ],
+              },
               1,
               0,
             ],
@@ -205,35 +290,12 @@ export const getLeadSummary = async ({
 export const getLead = async (id) => {
   const lead = await Lead.findById(id).lean();
   if (!lead) return null;
-  const downloadHistory = (
-    Array.isArray(lead.downloadHistory) ? lead.downloadHistory : []
-  ).map(({ ip, userAgent, ...event }) => event);
-  const viewHistory = (
-    Array.isArray(lead.viewHistory) ? lead.viewHistory : []
-  ).map(({ ip, userAgent, ...event }) => event);
-  const completedDownloads = downloadHistory.filter(
-    (event) =>
-      event.status === "completed" ||
-      event.status === undefined ||
-      event.status === null ||
-      event.status === "",
-  );
-  const uniqueViewEventIds = new Set(
-    viewHistory
-      .map((event) => event.eventId)
-      .filter((eventId) => typeof eventId === "string" && eventId),
-  );
-  const uniqueDownloadEventIds = new Set(
-    completedDownloads
-      .map((event) => event.eventId)
-      .filter((eventId) => typeof eventId === "string" && eventId),
-  );
   return {
     ...lead,
-    downloadHistory,
-    viewHistory,
-    downloadCount: uniqueDownloadEventIds.size || completedDownloads.length,
-    viewCount: uniqueViewEventIds.size || viewHistory.length,
+    downloadHistory: Array.isArray(lead.downloadHistory)
+      ? lead.downloadHistory
+      : [],
+    viewHistory: Array.isArray(lead.viewHistory) ? lead.viewHistory : [],
   };
 };
 
