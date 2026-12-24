@@ -18,8 +18,42 @@ const toReferences = (refs) =>
 
 export const serializeBrand = (doc) => {
   if (!doc) return null;
-  const { _id, name, slug, isVisible, createdAt, updatedAt } = doc;
-  return { id: _id, name, slug, isVisible: !!isVisible, createdAt, updatedAt };
+  const {
+    _id,
+    name,
+    slug,
+    subCategory,
+    materials,
+    description,
+    order,
+    experience,
+    images,
+    primaryImageId,
+    isVisible,
+    createdAt,
+    updatedAt,
+  } = doc;
+  return {
+    id: _id,
+    name,
+    slug,
+    subCategory: toReference(subCategory),
+    materials: toReferences(materials),
+    description: Array.isArray(description)
+      ? description.filter((entry) => typeof entry === "string")
+      : description
+        ? [String(description)]
+        : [],
+    order,
+    experience,
+    images: Array.isArray(images)
+      ? [...images].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : [],
+    primaryImageId: primaryImageId || null,
+    isVisible: !!isVisible,
+    createdAt,
+    updatedAt,
+  };
 };
 
 export const serializeBrandDetail = (doc) => {
@@ -38,6 +72,7 @@ export const serializeBrandDetail = (doc) => {
     isVisible,
     createdAt,
     updatedAt,
+    __v,
   } = doc;
 
   const result = {
@@ -55,6 +90,7 @@ export const serializeBrandDetail = (doc) => {
     primaryImageId: primaryImageId || null,
     createdAt,
     updatedAt,
+    __v,
   };
 
   if (isVisible !== undefined) {

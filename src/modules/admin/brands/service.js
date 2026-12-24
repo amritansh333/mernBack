@@ -17,7 +17,15 @@ export const listBrands = async (req) => {
   const sort = { [sortField || "name"]: sortDir === "desc" ? -1 : 1 };
 
   const q = {};
-  if (req.query.search) q.name = { $regex: req.query.search, $options: "i" };
+  if (req.query.search) {
+    q.$or = [
+      { name: { $regex: req.query.search, $options: "i" } },
+      { slug: { $regex: req.query.search, $options: "i" } },
+    ];
+  }
+  if (req.query.subCategory) q.subCategory = req.query.subCategory;
+  if (req.query.material) q.materials = req.query.material;
+  if (req.query.experience) q.experience = req.query.experience;
 
   const [total, items] = await Promise.all([
     repo.count(q),
@@ -39,42 +47,82 @@ export const getBrand = async (id) => {
 };
 
 export const createBrand = async (payload) => {
-  if (payload.slug) {
-    const exists = await repo.findOne({ slug: payload.slug });
+  const normalized = normalizePayload(payload);
+  if (normalized.slug) {
+    const exists = await repo.findOne({ slug: normalized.slug });
     if (exists) throw { status: 400, message: "Duplicate slug" };
   }
-  const created = await repo.create(payload);
+  const created = await repo.create(normalized);
   return serializeBrand(created.toObject ? created.toObject() : created);
 };
 
 export const updateBrand = async (id, payload) => {
   const current = await repo.findById(id);
-  delete payload.images;
-  delete payload.primaryImageId;
+  const normalized = normalizePayload(payload);
+  delete normalized.images;
+  delete normalized.primaryImageId;
   const oldSlug = current?.slug;
-  if (payload.slug) {
+  if (normalized.slug) {
     const existing = await repo.findOne({
-      slug: payload.slug,
+      slug: normalized.slug,
       _id: { $ne: id },
     });
     if (existing) throw { status: 400, message: "Duplicate slug" };
   }
-  if (payload.slug && oldSlug && payload.slug !== oldSlug)
-    await moveEntityImages("brands", oldSlug, payload.slug);
+  if (normalized.slug && oldSlug && normalized.slug !== oldSlug)
+    await moveEntityImages("brands", oldSlug, normalized.slug);
   let updated;
   try {
-    updated = await repo.updateById(id, payload);
+    updated = await repo.updateById(id, normalized);
   } catch (error) {
-    if (payload.slug && oldSlug && payload.slug !== oldSlug)
-      await moveEntityImages("brands", payload.slug, oldSlug).catch(() => {});
+    if (normalized.slug && oldSlug && normalized.slug !== oldSlug)
+      await moveEntityImages("brands", normalized.slug, oldSlug).catch(() => {});
     throw error;
   }
   if (!updated) {
-    if (payload.slug && oldSlug && payload.slug !== oldSlug)
-      await moveEntityImages("brands", payload.slug, oldSlug).catch(() => {});
+    if (normalized.slug && oldSlug && normalized.slug !== oldSlug)
+      await moveEntityImages("brands", normalized.slug, oldSlug).catch(() => {});
     throw { status: 404, message: "Brand not found" };
   }
   return serializeBrand(updated);
+};
+
+const normalizePayload = (payload) => {
+  const normalized = { ...payload };
+  if (typeof normalized.slug === "string") {
+    normalized.slug = normalized.slug
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+  if (typeof normalized.description === "string") {
+    normalized.description = normalized.description
+      .split(/\n/)
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  } else if (Array.isArray(normalized.description)) {
+    normalized.description = normalized.description
+      .filter((entry) => typeof entry === "string")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+  if (normalized.order !== undefined && normalized.order !== "") {
+    normalized.order = Number(normalized.order);
+  }
+  if (Array.isArray(normalized.materials)) {
+    normalized.materials = normalized.materials
+      .map((entry) => (typeof entry === "object" ? entry.id || entry._id : entry))
+      .filter(Boolean);
+  }
+  if (
+    normalized.subCategory &&
+    typeof normalized.subCategory === "object"
+  ) {
+    normalized.subCategory =
+      normalized.subCategory.id || normalized.subCategory._id || "";
+  }
+  return normalized;
 };
 
 export const deleteBrand = async (id) => {

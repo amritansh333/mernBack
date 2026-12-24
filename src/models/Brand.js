@@ -52,9 +52,8 @@ const brandSchema = new mongoose.Schema(
     },
 
     description: {
-      type: String,
-      trim: true,
-      default: "",
+      type: [String],
+      default: [],
     },
 
     order: {

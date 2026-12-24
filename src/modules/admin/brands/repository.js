@@ -2,7 +2,13 @@ import Brand from "../../../models/Brand.js";
 
 export const count = (query) => Brand.countDocuments(query);
 export const find = (query, { sort = {}, skip = 0, limit = 50 } = {}) =>
-  Brand.find(query).sort(sort).skip(skip).limit(limit).lean();
+  Brand.find(query)
+    .populate("subCategory", "name slug")
+    .populate("materials", "name slug")
+    .sort(sort)
+    .skip(skip)
+    .limit(limit)
+    .lean();
 export const findById = (id, populate = []) => {
   let q = Brand.findById(id).lean();
   populate.forEach((p) => {
