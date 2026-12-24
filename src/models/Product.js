@@ -8,40 +8,6 @@ import { entityImageSchema } from "../services/images/imageSchema.js";
 const objectId = mongoose.Schema.Types.ObjectId;
 const mixed = mongoose.Schema.Types.Mixed;
 
-const downloadSchema = new mongoose.Schema(
-  {
-    label: {
-      type: String,
-      trim: true,
-    },
-    url: {
-      type: String,
-      trim: true,
-    },
-  },
-  { _id: false },
-);
-
-const seoSchema = new mongoose.Schema(
-  {
-    metaTitle: {
-      type: String,
-      trim: true,
-      default: "",
-    },
-    metaDescription: {
-      type: String,
-      trim: true,
-      default: "",
-    },
-    keywords: {
-      type: [String],
-      default: [],
-    },
-  },
-  { _id: false },
-);
-
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -132,12 +98,12 @@ const productSchema = new mongoose.Schema(
     },
 
     downloads: {
-      type: [downloadSchema],
+      type: [mixed],
       default: [],
     },
 
     seo: {
-      type: seoSchema,
+      type: mixed,
       default: () => ({}),
     },
 
@@ -180,7 +146,7 @@ const productSchema = new mongoose.Schema(
       },
 
       downloads: {
-        type: [downloadSchema],
+        type: [mixed],
         default: [],
       },
 

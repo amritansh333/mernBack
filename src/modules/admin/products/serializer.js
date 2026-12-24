@@ -48,8 +48,21 @@ export const serializeProduct = (doc) => {
     isVisible: isVisible !== undefined ? isVisible : true,
     brochureId: brochureId ? String(brochureId._id || brochureId) : null,
     brochureInfo:
-      brochureId && typeof brochureId === "object" && brochureId.name
-        ? { name: brochureId.name, description: brochureId.description || "" }
+      brochureId && typeof brochureId === "object"
+        ? {
+            id: String(brochureId._id || ""),
+            name: brochureId.name || "",
+            description: brochureId.description || "",
+            slug: brochureId.slug || "",
+            originalFilename: brochureId.originalFilename || "",
+            format: brochureId.format || "",
+            bytes: brochureId.bytes,
+            previewUrl: brochureId.previewUrl || "",
+            isActive: brochureId.isActive !== false,
+            uploadedAt: brochureId.uploadedAt || null,
+            createdAt: brochureId.createdAt || null,
+            updatedAt: brochureId.updatedAt || null,
+          }
         : null,
     hasBrochure: Boolean(
       brochureId && typeof brochureId === "object"

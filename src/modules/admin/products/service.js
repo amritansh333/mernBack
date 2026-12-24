@@ -16,6 +16,7 @@ const buildQueryFromReq = (req) => {
     category,
     subCategory,
     material,
+    industry,
     experience,
     isVisible,
   } = req.query;
@@ -33,6 +34,7 @@ const buildQueryFromReq = (req) => {
   if (experience) q.experience = experience;
   if (isVisible !== undefined) q.isVisible = isVisible === "true";
   if (material) q.materials = { $in: [material] };
+  if (industry) q.industries = { $in: [industry] };
   return q;
 };
 
