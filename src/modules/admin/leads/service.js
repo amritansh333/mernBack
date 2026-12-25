@@ -247,10 +247,14 @@ export const getLeadSummary = async ({
   ] = await Promise.all([
     Lead.countDocuments(filter),
     Lead.countDocuments({
-      ...filter,
-      $or: [
-        { status: { $in: ["verified", "otp_verified", "download_authorized"] } },
-        { verifiedAt: { $ne: null } },
+      $and: [
+        filter,
+        {
+          $or: [
+            { status: { $in: ["verified", "otp_verified", "download_authorized"] } },
+            { verifiedAt: { $ne: null } },
+          ],
+        },
       ],
     }),
     Lead.aggregate([

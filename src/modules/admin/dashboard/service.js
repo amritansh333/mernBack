@@ -26,6 +26,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
     totalRoles,
     totalIndustries,
     totalBlog,
+    publishedBlog,
+    productViews,
     events,
     publishedEvents,
     draftEvents,
@@ -47,6 +49,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
     repo.countRoles(),
     repo.countIndustries(),
     repo.countBlog(),
+    repo.countPublishedBlog(),
+    repo.countProductViews(),
     repo.countEvents(),
     repo.countPublishedEvents(),
     repo.countDraftEvents(),
@@ -56,6 +60,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
   // Fetch small preview lists used on the dashboard
   const [
     latestProducts,
+    latestEnquiries,
+    latestDrawingRequests,
     latestLeads,
     latestDownloads,
     latestViews,
@@ -67,6 +73,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
     statusDistributions,
   ] = await Promise.all([
     repo.latestProducts(10),
+    repo.latestEnquiries(6),
+    repo.latestDrawingRequests(6),
     repo.latestLeads(10),
     repo.latestDownloads(6),
     repo.latestViews(6),
@@ -87,6 +95,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
     brands: totalBrands,
     materials: totalMaterials,
     blog: totalBlog,
+    "blogs-published": publishedBlog,
+    "product-views": productViews,
     "brochure-downloads": totalBrochureDownloads,
     "brochure-views": totalBrochureViews,
     "unique-products-viewed": brochureUniqueProducts.viewed,
@@ -163,6 +173,8 @@ export const getDashboard = async ({ search = "", period = "30d", status = "all"
   return {
     counts,
     latestProducts: filteredProducts,
+    latestEnquiries,
+    latestDrawingRequests,
     latestLeads: filteredLeads,
     latestDownloads: filteredDownloads,
     latestViews: normalizedSearch

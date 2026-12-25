@@ -124,6 +124,10 @@ export const countEnquiries = () => {
 export const countIndustries = () => Industry.countDocuments({});
 
 export const countBlog = () => BlogPost.countDocuments({});
+export const countPublishedBlog = () =>
+  BlogPost.countDocuments({ publishedAt: { $type: "date", $lte: new Date() } });
+export const countProductViews = async () =>
+  countBrochureViews();
 
 export const getPeriodRange = (period = "30d", from = "", to = "") => {
   const now = new Date();
@@ -214,6 +218,19 @@ export const latestProducts = (limit = 10) =>
     .populate("category", "name slug")
     .populate("subCategory", "name slug")
     .populate("brand", "name slug")
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .lean();
+export const latestEnquiries = (limit = 6) =>
+  Enquiry.find({})
+    .populate("assignedTo", "name email role")
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .lean();
+export const latestDrawingRequests = (limit = 6) =>
+  DrawingRequest.find({})
+    .populate("assignedTo", "name email role")
+    .select("-files.storageKey -internalNotes -statusHistory")
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean();
