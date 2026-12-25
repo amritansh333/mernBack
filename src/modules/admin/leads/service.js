@@ -36,7 +36,23 @@ const buildLeadFilter = ({
   }
 
   if (status && status !== "all") {
-    filter.status = status;
+    if (status === "verified") {
+      filter.$and = [{
+        $or: [
+          { status: { $in: ["otp_verified", "verified", "download_authorized"] } },
+          { verifiedAt: { $ne: null } },
+        ],
+      }];
+    } else if (status === "unverified") {
+      filter.$and = [{
+        $nor: [
+          { status: { $in: ["otp_verified", "verified", "download_authorized"] } },
+          { verifiedAt: { $ne: null } },
+        ],
+      }];
+    } else {
+      filter.status = status;
+    }
   }
 
   if (activity === "viewed") {
@@ -223,67 +239,69 @@ export const getLeadSummary = async ({
     dateFrom,
     dateTo,
   });
-  const [totals] = await Lead.aggregate([
-    { $match: filter },
-    {
-      $group: {
-        _id: null,
-        totalLeads: { $sum: 1 },
-        verifiedLeads: {
-          $sum: {
-            $cond: [
-              {
-                $in: [
-                  "$status",
-                  ["verified", "otp_verified", "download_authorized"],
-                ],
-              },
-              1,
-              0,
-            ],
-          },
-        },
-        totalBrochureViews: { $sum: { $ifNull: ["$viewCount", 0] } },
-        totalDownloads: { $sum: { $ifNull: ["$downloadCount", 0] } },
-        viewedProducts: { $push: "$viewHistory.productSlug" },
-        downloadedProducts: {
-          $push: {
-            $map: {
-              input: {
-                $filter: {
-                  input: { $ifNull: ["$downloadHistory", []] },
-                  as: "event",
-                  cond: {
-                    $in: [
-                      { $ifNull: ["$$event.status", ""] },
-                      ["completed", ""],
-                    ],
-                  },
-                },
-              },
-              as: "event",
-              in: "$$event.productSlug",
-            },
-          },
+  const [
+    totalLeads,
+    verifiedLeads,
+    viewRows,
+    downloadRows,
+  ] = await Promise.all([
+    Lead.countDocuments(filter),
+    Lead.countDocuments({
+      ...filter,
+      $or: [
+        { status: { $in: ["verified", "otp_verified", "download_authorized"] } },
+        { verifiedAt: { $ne: null } },
+      ],
+    }),
+    Lead.aggregate([
+      { $match: filter },
+      { $unwind: "$viewHistory" },
+      {
+        $match: {
+          "viewHistory.eventId": { $type: "string", $ne: "" },
+          "viewHistory.viewedAt": { $type: "date" },
         },
       },
-    },
-  ]).allowDiskUse(false);
+      { $group: { _id: "$viewHistory.eventId", productSlug: { $first: "$viewHistory.productSlug" } } },
+      { $group: { _id: null, total: { $sum: 1 }, products: { $addToSet: "$productSlug" } } },
+    ]),
+    Lead.aggregate([
+      { $match: filter },
+      { $unwind: "$downloadHistory" },
+      {
+        $match: {
+          "downloadHistory.eventId": { $type: "string", $ne: "" },
+          "downloadHistory.downloadedAt": { $type: "date" },
+          $or: [
+            { "downloadHistory.status": "completed" },
+            { "downloadHistory.status": { $exists: false } },
+            { "downloadHistory.status": "" },
+            { "downloadHistory.status": null },
+          ],
+        },
+      },
+      { $group: { _id: "$downloadHistory.eventId", productSlug: { $first: "$downloadHistory.productSlug" } } },
+      { $group: { _id: null, total: { $sum: 1 }, products: { $addToSet: "$productSlug" } } },
+    ]),
+  ]);
 
-  const uniqueValues = (nestedArrays = []) =>
-    new Set(
-      (Array.isArray(nestedArrays) ? nestedArrays : [])
-        .flatMap((values) => (Array.isArray(values) ? values : [values]))
-        .filter((value) => typeof value === "string" && value),
-    ).size;
+  const viewTotal = viewRows[0]?.total || 0;
+  const downloadTotal = downloadRows[0]?.total || 0;
+  const uniqueProductsViewed = (viewRows[0]?.products || []).filter(
+    (value) => typeof value === "string" && value,
+  ).length;
+  const uniqueProductsDownloaded = (downloadRows[0]?.products || []).filter(
+    (value) => typeof value === "string" && value,
+  ).length;
 
   return {
-    totalLeads: totals?.totalLeads || 0,
-    verifiedLeads: totals?.verifiedLeads || 0,
-    totalBrochureViews: totals?.totalBrochureViews || 0,
-    totalDownloads: totals?.totalDownloads || 0,
-    uniqueProductsViewed: uniqueValues(totals?.viewedProducts),
-    uniqueProductsDownloaded: uniqueValues(totals?.downloadedProducts),
+    totalLeads,
+    verifiedLeads,
+    unverifiedLeads: Math.max(0, totalLeads - verifiedLeads),
+    totalBrochureViews: viewTotal,
+    totalDownloads: downloadTotal,
+    uniqueProductsViewed,
+    uniqueProductsDownloaded,
   };
 };
 
